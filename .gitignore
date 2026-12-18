@@ -1,0 +1,8 @@
+/dist/
+/node_modules/
+/.astro/
+
+# Local secrets. Never commit a key.
+.env
+.env.*
+.DS_Store
