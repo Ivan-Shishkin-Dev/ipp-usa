@@ -4,7 +4,8 @@ import { mailtoHref, messageBody } from "../src/scripts/form-logic.js";
 
 test("the message lists each filled field and skips empty ones", () => {
   const body = messageBody([["First Name", "Ana"], ["Phone Number", ""], ["Message", "Need 40 ft of pallet rack.\nThanks"]]);
-  assert.equal(body, "First Name: Ana\nMessage: Need 40 ft of pallet rack.\nThanks");
+  assert.equal(body, "First Name: Ana\n\nMessage:\nNeed 40 ft of pallet rack.\nThanks");
+  assert.equal(messageBody([["Email", " a@b.co "], ["Company", "  "]]), "Email: a@b.co");
 });
 
 test("the email link encodes the subject and body", () => {

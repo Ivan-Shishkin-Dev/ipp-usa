@@ -71,6 +71,8 @@ function draw({ reset = false } = {}) {
   $("#quote-total").textContent = usd(q.total);
   $("#request-summary").textContent = `${q.name}, ${q.size}. Estimated total ${usd(q.total)}.`;
   $("#request-design").value = quoteText(q);
+  // The email subject names the product and the total, so it stands out in the sales inbox.
+  $("#request-design").form.dataset.subject = `${q.name} quote request, ${usd(q.total)}`;
   canvas.setAttribute("aria-label", `3D model of a ${q.name.toLowerCase()}, ${q.size}. Drag to turn it.`);
 
   scene?.show(members(active, q.config), { reset, dimensions: dimensions(active, q.config) });
