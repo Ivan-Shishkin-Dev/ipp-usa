@@ -52,6 +52,20 @@ Needs Node 22.23.4 or newer.
 - The page is full screen, without the site header and footer (`bare` on the `Base` layout). "Back to site" leaves it.
 - "Request this quote" sends the parts list and total through the same form handling as the rest of the site.
 
+## Posting the site
+
+The site is plain static files, so any static host can serve it.
+
+1. Run `npm install`, then `npm run build`. The finished site is the `dist/` folder.
+2. Upload `dist/` to the host, or point the host at this repository with build command `npm run build` and output folder `dist`.
+3. Point `www.ipp-usa.com` at the host. The old Wix addresses are already redirected by pages inside `dist/`.
+
+Before or soon after it goes live:
+
+- **Forms:** set `PUBLIC_FORM_ENDPOINT` when building so the forms send without opening the visitor's email app. See Forms below.
+- **Creator prices:** the Design & Quote totals are market estimates until IPP's price list is entered in `src/scripts/creator/prices.js`. The page labels them as estimates.
+- **Card payment:** not connected. The cart sends an order request.
+
 ## Forms
 
 The quote, contact, newsletter and order forms share `src/scripts/forms.js`.
