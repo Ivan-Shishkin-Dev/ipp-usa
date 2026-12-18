@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { products, normalize, limits, quote, quoteText, usd, feet, ladderPoint } from "../src/scripts/creator/products.js";
-import { members, bounds } from "../src/scripts/creator/geometry.js";
+import { products, normalize, limits, quote, quoteText, usd, feet, stairPoint, stairSteps, gatePoint } from "../src/scripts/creator/products.js";
+import { members, dimensions, bounds } from "../src/scripts/creator/geometry.js";
 
 const count = (list, part) => list.filter(member => member.part === part).length;
 const line = (q, name) => q.lines.find(item => item.name === name);
@@ -98,30 +98,52 @@ test("shelving units in a row share posts", () => {
   assert.ok(closed.total > open.total);
 });
 
-test("a mezzanine is priced by its floor area, rail, ladder and gate", () => {
-  const q = quote("mezzanine", { height: 10, width: 20, length: 30, ladderSide: "front", ladderAt: 50 });
+test("a mezzanine is priced by its floor area, rail, stairs and gate", () => {
+  const q = quote("mezzanine", { height: 10, width: 20, length: 30, stairSide: "front", stairAt: 50, gate: true });
   assert.equal(line(q, "Platform").qty, 600);
   assert.equal(line(q, "Platform").unit, "sq ft");
-  assert.equal(line(q, "Handrail").qty, 97);
-  assert.equal(line(q, "Ladder").qty, 1);
-  assert.equal(line(q, "Ladder").price, 160000);
-  assert.equal(line(q, "Safety gate").qty, 1);
+  assert.equal(line(q, "Handrail").qty, 91);
+  assert.equal(line(q, "Stairs").qty, 1);
+  assert.equal(line(q, "Stairs").price, 540000);
+  assert.match(line(q, "Stairs").detail, /^16 steps to a 10 ft deck/);
+  assert.equal(line(q, "Pallet gate").qty, 1);
   assert.equal(q.size, "30 ft long × 20 ft wide × 10 ft high");
   const tall = quote("mezzanine", { height: 14, width: 20, length: 30 });
   assert.ok(line(tall, "Platform").price > line(q, "Platform").price);
-  assert.ok(line(tall, "Ladder").price > line(q, "Ladder").price);
+  assert.ok(line(tall, "Stairs").price > line(q, "Stairs").price);
+});
+
+test("leaving out the pallet gate closes the rail and drops the line", () => {
+  const q = quote("mezzanine", { height: 10, width: 20, length: 30, gate: false });
+  assert.equal(line(q, "Handrail").qty, 97);
+  assert.equal(line(q, "Pallet gate"), undefined);
+  assert.equal(gatePoint(q.config), null);
 });
 
 test("mezzanine sizes are clamped", () => {
-  const m = normalize("mezzanine", { height: 2, width: 500, length: 3, ladderSide: "roof", ladderAt: 180 });
-  assert.deepEqual(m, { height: 8, width: 60, length: 10, ladderSide: "front", ladderAt: 100 });
+  const m = normalize("mezzanine", { height: 2, width: 500, length: 3, stairSide: "roof", stairAt: 180 });
+  assert.deepEqual(m, { height: 8, width: 60, length: 10, stairSide: "right", stairAt: 100, gate: true });
 });
 
-test("the ladder stays at least 2 ft from a corner", () => {
-  assert.deepEqual(ladderPoint({ height: 10, width: 20, length: 30, ladderSide: "front", ladderAt: 50 }), { side: "front", along: 15, span: 30 });
-  assert.equal(ladderPoint({ width: 20, length: 30, ladderSide: "back", ladderAt: 0 }).along, 2);
-  assert.equal(ladderPoint({ width: 20, length: 30, ladderSide: "back", ladderAt: 100 }).along, 28);
-  assert.deepEqual(ladderPoint({ width: 20, length: 30, ladderSide: "left", ladderAt: 100 }), { side: "left", along: 18, span: 20 });
+test("the stairs stay at least 2.5 ft from a corner", () => {
+  assert.deepEqual(stairPoint({ width: 20, length: 30, stairSide: "front", stairAt: 50 }), { side: "front", along: 15, span: 30 });
+  assert.equal(stairPoint({ width: 20, length: 30, stairSide: "back", stairAt: 0 }).along, 2.5);
+  assert.equal(stairPoint({ width: 20, length: 30, stairSide: "back", stairAt: 100 }).along, 27.5);
+  assert.deepEqual(stairPoint({ width: 20, length: 30, stairSide: "left", stairAt: 100 }), { side: "left", along: 17.5, span: 20 });
+});
+
+test("steps are never higher than 7.5 in", () => {
+  for (const height of [8, 10, 13, 16]) {
+    const { steps, riser, run } = stairSteps({ height });
+    assert.ok(riser * 12 <= 7.5 && riser * 12 > 6.5);
+    assert.equal(Math.round(steps * riser * 1000), height * 1000);
+    assert.ok(run > height);
+  }
+});
+
+test("the pallet gate moves off the front edge when the stairs are there", () => {
+  assert.equal(gatePoint({ width: 20, length: 30, stairSide: "right", gate: true }).side, "front");
+  assert.equal(gatePoint({ width: 20, length: 30, stairSide: "front", gate: true }).side, "left");
 });
 
 test("money and lengths read naturally", () => {
@@ -143,11 +165,14 @@ test("the quote text lists every part and says it is an estimate", () => {
 });
 
 test("the pallet rack model has two columns per upright and two beams per level", () => {
-  const list = members("rack", { depth: 42, height: 16, bracing: "z", bays: 3, beam: 8, levels: 3, decks: false });
+  const list = members("rack", { depth: 42, height: 16, bracing: "z", bays: 3, beam: 8, levels: 3, decks: false, loads: false });
   assert.equal(count(list, "column"), 8);
+  assert.equal(count(list, "foot"), 8);
+  assert.equal(count(list, "clip"), 36);
+  assert.equal(count(list, "pallet"), 0);
   assert.equal(count(list, "beam"), 18);
   assert.equal(count(list, "wire"), 0);
-  const box = bounds(list.filter(member => member.part !== "person"));
+  const box = bounds(list.filter(member => member.part === "column"));
   assert.equal(box.max[1], 16);
   assert.equal(box.max[0] - box.min[0], 25);
   assert.equal(Math.round((box.max[2] - box.min[2]) * 12), 42);
@@ -160,8 +185,20 @@ test("X bracing draws more diagonals than Z bracing", () => {
   assert.equal(count(x, "column"), count(z, "column"));
 });
 
-test("wire decking shows one deck surface per bay and level", () => {
-  assert.equal(count(members("rack", { ...products.rack.defaults, bays: 2, levels: 3, decks: true }), "wire"), 6);
+test("wire decking shows one deck of wires per bay and level", () => {
+  const list = members("rack", { ...products.rack.defaults, bays: 2, levels: 3, decks: true });
+  assert.equal(count(list, "wire"), 6);
+  assert.ok(count(list, "rod") > 6 * 20);
+  assert.equal(count(members("rack", { ...products.rack.defaults, decks: false }), "rod"), 0);
+});
+
+test("showing pallets puts loads on the floor and on every level without changing the quote", () => {
+  const settings = { ...products.rack.defaults, bays: 2, levels: 3, beam: 8 };
+  const list = members("rack", { ...settings, loads: true });
+  assert.equal(count(list, "pallet"), 2 * 4 * 2);
+  assert.equal(count(list, "load"), count(list, "pallet"));
+  assert.equal(count(members("rack", { ...settings, beam: 12, loads: true }), "pallet"), 2 * 4 * 3);
+  assert.equal(quote("rack", { ...settings, loads: true }).total, quote("rack", { ...settings, loads: false }).total);
 });
 
 test("the shelving model swaps braces for panels", () => {
@@ -179,29 +216,63 @@ test("the shelving model swaps braces for panels", () => {
   assert.equal(Math.round(box.max[0] - box.min[0]), 6);
 });
 
-test("the mezzanine model has a deck, one ladder and a gap in the rail for it", () => {
-  const settings = { height: 10, width: 20, length: 30, ladderSide: "front", ladderAt: 50 };
+test("the mezzanine model has a deck, stairs with a tread per step, and a gap in the rail for them", () => {
+  const settings = { height: 10, width: 20, length: 30, stairSide: "front", stairAt: 50, gate: true };
   const list = members("mezzanine", settings);
   assert.equal(count(list, "deck"), 1);
-  assert.equal(count(list, "ladder-rail"), 2);
-  assert.ok(count(list, "rung") >= 10);
-  assert.ok(count(list, "gate") >= 1);
+  assert.equal(count(list, "stringer"), 2);
+  assert.equal(count(list, "tread"), 15);
+  assert.equal(count(list, "riser"), 15);
+  assert.ok(count(list, "stair-rail") >= 8);
+  assert.ok(count(list, "gate") >= 4);
   assert.ok(count(list, "leg") >= 4);
+  assert.equal(count(list, "leg"), count(list, "plate"));
+  assert.ok(count(list, "knee") >= 4);
   const deck = list.find(member => member.part === "deck");
   assert.equal(deck.max[1], 10);
   assert.equal(deck.max[0] - deck.min[0], 30);
   assert.equal(deck.max[2] - deck.min[2], 20);
-  // No top rail runs through the 3 ft ladder opening at the middle of the front edge.
-  const crossing = list.filter(member => member.part === "rail" && member.min[2] > 19 && member.min[0] < 14.9 && member.max[0] > 15.1 && member.max[1] > 10.5);
+  // No deck rail runs through the 3 ft stair opening at the middle of the front edge.
+  const crossing = list.filter(member => member.part === "rail" && member.min[2] > 19 && member.min[0] < 14.9 && member.max[0] > 15.1);
   assert.equal(crossing.length, 0);
+  // The treads climb from the floor to one step below the deck.
+  const treads = bounds(list.filter(member => member.part === "tread"));
+  assert.ok(treads.max[1] < 10 && treads.max[1] > 9.3);
+  assert.ok(treads.max[2] > 20 + 11);
 });
 
-test("moving the ladder to another side moves it in the model", () => {
-  const at = side => bounds(members("mezzanine", { height: 10, width: 20, length: 30, ladderSide: side, ladderAt: 50 }).filter(member => member.part === "rung"));
+test("without the pallet gate the model has no gate", () => {
+  assert.equal(count(members("mezzanine", { gate: false }), "gate"), 0);
+});
+
+test("moving the stairs to another side moves them in the model", () => {
+  const at = side => bounds(members("mezzanine", { height: 10, width: 20, length: 30, stairSide: side, stairAt: 50 }).filter(member => member.part === "tread"));
   assert.ok(at("front").max[2] > 20);
   assert.ok(at("back").min[2] < 0);
   assert.ok(at("left").min[0] < 0);
   assert.ok(at("right").max[0] > 30);
+});
+
+test("each model is labelled with its length, depth and height", () => {
+  assert.deepEqual(dimensions("rack", products.rack.defaults).map(item => item.text), ["25 ft", "42 in", "16 ft"]);
+  assert.deepEqual(dimensions("shelving", products.shelving.defaults).map(item => item.text), ["9 ft", "18 in", "8 ft"]);
+  assert.deepEqual(dimensions("mezzanine", products.mezzanine.defaults).map(item => item.text), ["30 ft", "20 ft", "10 ft"]);
+  for (const key of Object.keys(products)) {
+    for (const item of dimensions(key, products[key].defaults)) {
+      assert.equal(item.from.length, 3);
+      assert.equal(Math.hypot(...item.out), 1);
+    }
+  }
+});
+
+test("dimension lines stay clear of the stairs", () => {
+  const lines = side => dimensions("mezzanine", { height: 10, width: 20, length: 30, stairSide: side });
+  // Along the front, and beyond the foot of the stairs when they come down the front.
+  assert.ok(lines("right")[0].from[2] > 20 && lines("right")[0].from[2] < 25);
+  assert.ok(lines("front")[0].from[2] > 20 + 12);
+  // On the left, or on the right when the stairs take the left.
+  assert.ok(lines("right")[1].from[0] < 0);
+  assert.ok(lines("left")[1].from[0] > 30);
 });
 
 test("every model includes a 6 ft person for scale", () => {

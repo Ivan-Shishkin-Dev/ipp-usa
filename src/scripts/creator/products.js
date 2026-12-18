@@ -24,12 +24,27 @@ const rackLevels = height => Math.min(6, Math.floor(height / 4));
 export const rackLength = c => c.bays * c.beam + (c.bays + 1) * 0.25;
 
 const SIDES = { front: "Front", back: "Back", left: "Left", right: "Right" };
+const sideSpan = (c, side) => (side === "left" || side === "right" ? c.width : c.length);
 
-/** Where the ladder meets the deck: which side, how far along it, and how long that side is. */
-export function ladderPoint(c) {
-  const span = c.ladderSide === "left" || c.ladderSide === "right" ? c.width : c.length;
-  const along = clamp(Math.round((span * c.ladderAt) / 50) / 2, 2, span - 2);
-  return { side: c.ladderSide, along, span };
+/** Where the stairs meet the deck: which side, how far along it, and how long that side is. */
+export function stairPoint(c) {
+  const span = sideSpan(c, c.stairSide);
+  const along = clamp(Math.round((span * c.stairAt) / 50) / 2, 2.5, span - 2.5);
+  return { side: c.stairSide, along, span };
+}
+
+/** Steps are 7.5 in high or a little less, and 10 in deep. */
+export function stairSteps(c) {
+  const steps = Math.ceil((c.height * 12) / 7.5);
+  return { steps, riser: c.height / steps, tread: 10 / 12, run: ((steps - 1) * 10) / 12 };
+}
+
+/** The 6 ft pallet gate sits on the front edge, or on the left when the stairs take the front. */
+export function gatePoint(c) {
+  if (!c.gate) return null;
+  const side = c.stairSide === "front" ? "left" : "front";
+  const span = sideSpan(c, side);
+  return { side, span, along: clamp(Math.round(span * 0.3), 4, span - 4) };
 }
 
 /** Columns along the length and across the width: one every 15 ft or less. */
@@ -40,15 +55,16 @@ export const products = {
     name: "Pallet rack",
     blurb: "Selective pallet rack: upright frames joined by beams, with wire decking if you want it.",
     brochure: "/docs/pallet-racks.pdf",
-    defaults: { depth: 42, height: 16, bracing: "z", bays: 3, beam: 8, levels: 3, decks: false },
+    defaults: { depth: 42, height: 16, bracing: "z", bays: 3, beam: 8, levels: 3, decks: true, loads: false },
     fields: [
-      { key: "depth", label: "Upright width", hint: "Front to back", type: "choice", options: choices([36, 42, 48], "in") },
-      { key: "height", label: "Upright height", type: "range", min: 10, max: 30, step: 2, show: c => `${c.height} ft` },
-      { key: "bracing", label: "Side bracing", type: "choice", options: [{ value: "z", label: "Z" }, { value: "x", label: "X" }] },
-      { key: "bays", label: "Bays in a row", type: "count", min: 1, max: 20 },
-      { key: "beam", label: "Beam length", type: "choice", options: choices([8, 9, 10, 12], "ft") },
-      { key: "levels", label: "Beam levels", hint: "A taller rack fits more", type: "count", min: 2, max: 6 },
-      { key: "decks", label: "Wire decking on every level", type: "toggle" },
+      { key: "depth", group: "Uprights", label: "Width", hint: "Front to back", type: "choice", options: choices([36, 42, 48], "in") },
+      { key: "height", group: "Uprights", label: "Height", type: "range", min: 10, max: 30, step: 2, ends: ["10 ft", "30 ft"], show: c => `${c.height} ft` },
+      { key: "bracing", group: "Uprights", label: "Side bracing", type: "choice", options: [{ value: "z", label: "Z" }, { value: "x", label: "X" }] },
+      { key: "bays", group: "Beams", label: "Bays in a row", type: "count", min: 1, max: 20 },
+      { key: "beam", group: "Beams", label: "Beam length", type: "choice", options: choices([8, 9, 10, 12], "ft") },
+      { key: "levels", group: "Beams", label: "Beam levels", hint: "A taller rack fits more", type: "count", min: 2, max: 6 },
+      { key: "decks", group: "Options", label: "Wire decking on every level", type: "toggle" },
+      { key: "loads", group: "Options", label: "Show pallets in the model", hint: "Not part of the quote", type: "toggle" },
     ],
     limits: c => ({ levels: { max: rackLevels(c.height) } }),
     size: c => `${feet(rackLength(c))} long × ${c.depth} in deep × ${c.height} ft high`,
@@ -71,12 +87,12 @@ export const products = {
     brochure: "/docs/shelving-and-catwalk-systems.pdf",
     defaults: { height: 8, width: 36, depth: 18, sides: "x", shelves: 5, units: 3 },
     fields: [
-      { key: "height", label: "Height", type: "choice", options: choices([6, 8, 10, 12], "ft") },
-      { key: "width", label: "Width", hint: "Of one unit", type: "choice", options: choices([36, 48], "in") },
-      { key: "depth", label: "Depth", type: "choice", options: choices([12, 18, 24], "in") },
-      { key: "sides", label: "Sides and back", type: "choice", options: [{ value: "x", label: "X braces" }, { value: "solid", label: "Solid panels" }] },
-      { key: "shelves", label: "Shelves per unit", type: "count", min: 2, max: 13 },
-      { key: "units", label: "Units in a row", type: "count", min: 1, max: 20 },
+      { key: "height", group: "Unit size", label: "Height", type: "choice", options: choices([6, 8, 10, 12], "ft") },
+      { key: "width", group: "Unit size", label: "Width", hint: "Of one unit", type: "choice", options: choices([36, 48], "in") },
+      { key: "depth", group: "Unit size", label: "Depth", type: "choice", options: choices([12, 18, 24], "in") },
+      { key: "sides", group: "Build", label: "Sides and back", type: "choice", options: [{ value: "x", label: "X braces" }, { value: "solid", label: "Solid panels" }] },
+      { key: "shelves", group: "Build", label: "Shelves per unit", type: "count", min: 2, max: 13 },
+      { key: "units", group: "Build", label: "Units in a row", type: "count", min: 1, max: 20 },
     ],
     // Shelves can sit as close as 1 ft apart.
     limits: c => ({ shelves: { max: c.height + 1 } }),
@@ -97,19 +113,20 @@ export const products = {
 
   mezzanine: {
     name: "Mezzanine",
-    blurb: "A steel platform with decking, handrail, a ladder and a safety gate.",
+    blurb: "A steel platform with decking, handrail, stairs and a pallet gate.",
     brochure: "/docs/mezzanine.pdf",
-    defaults: { height: 10, width: 20, length: 30, ladderSide: "front", ladderAt: 50 },
+    defaults: { height: 10, width: 20, length: 30, stairSide: "right", stairAt: 50, gate: true },
     fields: [
-      { key: "height", label: "Height", hint: "Floor to deck", type: "range", min: 8, max: 16, step: 1, show: c => `${c.height} ft` },
-      { key: "width", label: "Width", type: "range", min: 10, max: 60, step: 1, show: c => `${c.width} ft` },
-      { key: "length", label: "Length", type: "range", min: 10, max: 100, step: 1, show: c => `${c.length} ft` },
-      { key: "ladderSide", label: "Ladder side", type: "choice", options: Object.entries(SIDES).map(([value, label]) => ({ value, label })) },
-      { key: "ladderAt", label: "Ladder position", type: "range", min: 0, max: 100, step: 5,
+      { key: "height", group: "Platform", label: "Height", hint: "Floor to deck", type: "range", min: 8, max: 16, step: 1, ends: ["8 ft", "16 ft"], show: c => `${c.height} ft` },
+      { key: "width", group: "Platform", label: "Width", type: "range", min: 10, max: 60, step: 1, ends: ["10 ft", "60 ft"], show: c => `${c.width} ft` },
+      { key: "length", group: "Platform", label: "Length", type: "range", min: 10, max: 100, step: 1, ends: ["10 ft", "100 ft"], show: c => `${c.length} ft` },
+      { key: "stairSide", group: "Stairs", label: "Stairs side", type: "choice", options: Object.entries(SIDES).map(([value, label]) => ({ value, label })) },
+      { key: "stairAt", group: "Stairs", label: "Stairs position", type: "range", min: 0, max: 100, step: 5,
         show(c) {
-          const { side, along } = ladderPoint(c);
+          const { side, along } = stairPoint(c);
           return `${feet(along)} from the ${side === "left" || side === "right" ? "back" : "left"} corner`;
         } },
+      { key: "gate", group: "Options", label: "Pallet gate for loading the deck", type: "toggle" },
     ],
     limits: () => ({}),
     size: c => `${c.length} ft long × ${c.width} ft wide × ${c.height} ft high`,
@@ -119,9 +136,9 @@ export const products = {
       return [
         part("Platform", `Steel frame and decking on ${across * deep} columns`, c.width * c.length,
           p.perSquareFoot + p.tallPerSquareFoot * Math.max(0, c.height - 10), "sq ft"),
-        part("Handrail", "42 in high, around the open edges", 2 * (c.width + c.length) - 3, p.railPerFoot, "ft"),
-        part("Ladder", `Fixed steel, to a ${c.height} ft deck on the ${SIDES[c.ladderSide].toLowerCase()} side`, 1, p.ladder.base + p.ladder.perFoot * c.height),
-        part("Safety gate", "Self-closing, at the top of the ladder", 1, p.gate),
+        part("Handrail", "42 in high, two rails, around the open edges", 2 * (c.width + c.length) - 3 - (c.gate ? 6 : 0), p.railPerFoot, "ft"),
+        part("Stairs", `${stairSteps(c).steps} steps to a ${c.height} ft deck, 36 in wide, handrails on both sides`, 1, p.stairs.base + p.stairs.perFoot * c.height),
+        c.gate && part("Pallet gate", "6 ft wide safety gate on the deck edge", 1, p.gate),
       ];
     },
   },

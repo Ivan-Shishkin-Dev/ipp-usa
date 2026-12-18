@@ -8,8 +8,8 @@
 //   36 x 30 x 97 in unit was $674 at fsindustries.com. The per-part prices below add up to that range.
 // - Mezzanine platform: price guides at mh-usa.com and wthight.com give $15 to $40 per square foot
 //   for structure and decking.
-// - Ladder: a fixed steel access ladder was $1,599 (10 ft) and $1,872 (12 ft) at americanladders.com.
-// - Beams, wire decks, anchors, handrail and the safety gate are typical new prices, not taken
+// - Pallet gate: a 6 ft manual mezzanine safety gate was $3,046 at zoro.com.
+// - Beams, wire decks, anchors, handrail and the stairs are typical new prices, not taken
 //   from one listing.
 export const prices = {
   rack: {
@@ -29,7 +29,7 @@ export const prices = {
     // Added to the square-foot price for every foot of deck height above 10 ft.
     tallPerSquareFoot: 1,
     railPerFoot: 45,
-    ladder: { base: 240, perFoot: 136 },
-    gate: 400,
+    stairs: { base: 1200, perFoot: 420 },
+    gate: 3000,
   },
 };
