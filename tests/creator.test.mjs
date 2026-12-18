@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { products, normalize, limits, quote, quoteText, usd, feet, stairPoint, stairSteps, gatePoint } from "../src/scripts/creator/products.js";
 import { members, dimensions, bounds } from "../src/scripts/creator/geometry.js";
+import { prices, framePrice } from "../src/scripts/creator/prices.js";
 
 const count = (list, part) => list.filter(member => member.part === part).length;
 const line = (q, name) => q.lines.find(item => item.name === name);
@@ -53,9 +54,42 @@ test("wire decking adds two decks per level, three on 12 ft beams", () => {
   assert.equal(line(quote("rack", { bays: 2, levels: 2, beam: 12, decks: true }), "Wire decks").qty, 12);
 });
 
+test("rack prices are the supplier list raised 3%", () => {
+  assert.equal(prices.rack.increase, 0.03);
+  const q = quote("rack", { depth: 42, height: 16, bays: 3, beam: 8, levels: 3, decks: true });
+  assert.equal(line(q, "Upright frames").price, 16064); // $155.96 on the list
+  assert.equal(line(q, "Beams").price, 3144); // $30.52
+  assert.equal(line(q, "Wire decks").price, 1952); // $18.95
+  assert.equal(line(q, "Wire decks").detail, "42 in deep, 46 in wide");
+  assert.equal(line(q, "Floor anchors").price, 134); // $1.30
+  assert.equal(q.total, 158128);
+});
+
+test("wire decks match the beam length: 46, 52 or 58 in wide", () => {
+  const deck = settings => line(quote("rack", { decks: true, ...settings }), "Wire decks");
+  assert.equal(deck({ depth: 48, beam: 9 }).detail, "48 in deep, 52 in wide");
+  assert.equal(deck({ depth: 48, beam: 9 }).price, 2516); // $24.43
+  assert.equal(deck({ depth: 36, beam: 10 }).price, 2075); // $20.15
+  assert.equal(deck({ depth: 36, beam: 12 }).price, 1636); // $15.88
+});
+
+test("a frame size the list lacks is priced from its neighbours", () => {
+  const close = (actual, expected) => assert.ok(Math.abs(actual - expected) < 0.005, `${actual} is not ${expected}`);
+  assert.equal(framePrice(48, 20), 204.28);
+  close(framePrice(42, 14), (120.41 + 155.96) / 2); // halfway between 12 and 16 ft
+  assert.equal(framePrice(42, 24), 301.39); // heavy duty above 20 ft
+  close(framePrice(42, 22), (256.5 + 301.39) / 2);
+  close(framePrice(48, 30), 308.14 + 6 * ((308.14 - 260.31) / 4)); // past the list, same rate per foot
+  close(framePrice(36, 20), 150.12 + 4 * ((150.12 - 116.9) / 4));
+  close(framePrice(36, 24), 301.39 * 0.967); // no 36 in heavy frame on the list
+  for (const depth of [36, 42, 48]) {
+    for (let height = 12; height < 30; height += 2) assert.ok(framePrice(depth, height + 2) > framePrice(depth, height), `${depth} in, ${height} ft`);
+  }
+});
+
 test("upright price grows with height and width", () => {
   const price = settings => line(quote("rack", settings), "Upright frames").price;
-  assert.equal(price({ depth: 42, height: 16 }), 28000);
+  assert.equal(price({ depth: 42, height: 16 }), 16064);
   assert.ok(price({ depth: 48, height: 16 }) > price({ depth: 36, height: 16 }));
   assert.ok(price({ depth: 42, height: 30 }) > price({ depth: 42, height: 10 }));
   assert.equal(price({ depth: 42, height: 16, bracing: "x" }), price({ depth: 42, height: 16, bracing: "z" }));
@@ -158,9 +192,14 @@ test("money and lengths read naturally", () => {
 test("the quote text lists every part and says it is an estimate", () => {
   const q = quote("rack", products.rack.defaults);
   const text = quoteText(q);
-  assert.match(text, /^Pallet rack\n/);
+  assert.match(text, /^Pallet rack quote\n/);
   assert.match(text, /Overall size: 25 ft long × 42 in deep × 16 ft high/);
-  assert.match(text, /4 × Upright frames \(42 in wide, 16 ft high, Z bracing\) at \$280\.00 = \$1,120\.00/);
+  assert.ok(text.includes("1. Upright frames: 42 in wide, 16 ft high, Z bracing\n   4 at $160.64 each = $642.56"));
+  assert.ok(text.includes("Chosen in the designer\nWidth: 42 in\nHeight: 16 ft\nSide bracing: Z\nBays in a row: 3\nBeam length: 8 ft\nBeam levels: 3\nWire decking on every level: Yes\n"));
+  assert.ok(!text.includes("Show pallets"));
+  const deck = quoteText(quote("mezzanine", products.mezzanine.defaults));
+  assert.ok(deck.includes("Stairs side: Right\nLanding position: 2 ft from the back corner\nPallet gate for loading the deck: Yes"));
+  assert.ok(deck.includes("1. Platform: Steel frame and decking on 9 columns\n   600 sq ft at $28.00 per sq ft = $16,800.00"));
   assert.ok(text.includes("Estimated total: " + usd(q.total)));
   assert.match(text, /estimate/i);
 });

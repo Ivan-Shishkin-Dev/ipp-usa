@@ -146,7 +146,7 @@ const toolButton = "flex h-10 min-w-10 cursor-pointer items-center justify-cente
             </thead>
             <tbody class="divide-y divide-ink/10 border-y border-ink/10 bg-white" id="quote-lines"></tbody>
           </table>
-          <p class="px-5 py-4 text-sm text-ink-2">An estimate from typical market prices. Freight, installation and tax are not included. We confirm the final price with you.</p>
+          <p class="px-5 py-4 text-sm text-ink-2">An estimate. Freight, installation and tax are not included. We confirm the final price with you.</p>
         </section>
       </div>
 
@@ -186,8 +186,8 @@ const toolButton = "flex h-10 min-w-10 cursor-pointer items-center justify-cente
       <label>Email<input class="field" name="email" type="email" autocomplete="email" required maxlength="150" /></label>
       <label>Phone Number<input class="field" name="phone" type="tel" autocomplete="tel" maxlength="40" /></label>
       <label class="sm:col-span-2">Company Name<input class="field" name="company-name" autocomplete="organization" maxlength="120" /></label>
-      <label class="sm:col-span-2">Anything else we should know?<textarea class="field" name="details" rows="3" maxlength="2000"></textarea></label>
-      <textarea id="request-design" name="design" data-label="Design" hidden readonly></textarea>
+      <label class="sm:col-span-2">Anything else we should know?<textarea class="field" name="details" data-label="Notes" rows="3" maxlength="2000"></textarea></label>
+      <textarea id="request-design" name="design" data-label="Quote" hidden readonly></textarea>
       <div class="flex flex-wrap items-center gap-x-6 gap-y-3 sm:col-span-2">
         <button class="btn btn-primary cursor-pointer" type="submit">Request Quote</button>
         <p class="text-ink-2">Or call <a class="link text-ink tabular-nums" href={site.phoneHref}>{site.phone}</a></p>

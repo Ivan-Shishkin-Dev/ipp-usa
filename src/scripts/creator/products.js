@@ -1,6 +1,6 @@
 // What a customer can choose for each product, and the parts and price that follow.
 // Sizes come from IPP. Nothing here touches the page, so it runs in tests as well.
-import { prices } from "./prices.js";
+import { prices, framePrice } from "./prices.js";
 
 const clamp = (n, min, max) => Math.min(max, Math.max(min, n));
 const cents = dollars => Math.round(dollars * 100);
@@ -68,19 +68,22 @@ export const products = {
       { key: "beam", group: "Beams", label: "Beam length", type: "choice", options: choices([8, 9, 10, 12], "ft") },
       { key: "levels", group: "Beams", label: "Beam levels", hint: "A taller rack fits more", type: "count", min: 2, max: 6 },
       { key: "decks", group: "Options", label: "Wire decking on every level", type: "toggle" },
-      { key: "loads", group: "Options", label: "Show pallets in the model", hint: "Not part of the quote", type: "toggle" },
+      { key: "loads", group: "Options", label: "Show pallets in the model", hint: "Not part of the quote", type: "toggle", quoted: false },
     ],
     limits: c => ({ levels: { max: rackLevels(c.height) } }),
     size: c => `${feet(rackLength(c))} long × ${c.depth} in deep × ${c.height} ft high`,
     parts(c) {
       const p = prices.rack;
+      // The price list is old, so each price on it is raised by the same share.
+      const raised = listed => listed * (1 + p.increase);
       const uprights = c.bays + 1;
+      const [decks, deckWidth] = p.decksPerLevel[c.beam];
       return [
         part("Upright frames", `${c.depth} in wide, ${c.height} ft high, ${c.bracing.toUpperCase()} bracing`, uprights,
-          p.upright.base + p.upright.perFoot * c.height + p.upright.depth[c.depth]),
-        part("Beams", `${c.beam} ft long, ${c.levels} levels`, c.bays * c.levels * 2, p.beam[c.beam]),
-        c.decks && part("Wire decks", `${c.depth} in deep`, c.bays * c.levels * (c.beam === 12 ? 3 : 2), p.deck[c.depth]),
-        part("Floor anchors", "4 per upright frame", uprights * 4, p.anchor),
+          raised(framePrice(c.depth, c.height))),
+        part("Beams", `${c.beam} ft long, ${c.levels} levels`, c.bays * c.levels * 2, raised(p.beam[c.beam])),
+        c.decks && part("Wire decks", `${c.depth} in deep, ${deckWidth} in wide`, c.bays * c.levels * decks, raised(p.deck[c.depth][deckWidth])),
+        part("Floor anchors", "1/2 in wedge anchors, 4 per upright frame", uprights * 4, raised(p.anchor)),
       ];
     },
   },
@@ -196,14 +199,35 @@ export function quote(key, settings) {
 
 const amount = item => `${item.qty.toLocaleString("en-US")}${item.unit === "each" ? "" : " " + item.unit}`;
 
-/** The quote as plain text, for the request that goes to IPP. */
+/** A setting as the designer shows it: "42 in", "Z", "Yes". */
+function chosen(field, config) {
+  if (field.show) return field.show(config);
+  if (field.type === "toggle") return config[field.key] ? "Yes" : "No";
+  if (field.type === "choice") return field.options.find(option => option.value === config[field.key]).label;
+  return String(config[field.key]);
+}
+
+/**
+ * The quote as plain text, for the request that goes to IPP: every setting the customer chose,
+ * then every part with its quantity, unit price and line total.
+ */
 export function quoteText(q) {
+  const settings = product(q.key).fields.filter(field => field.quoted !== false);
   return [
-    q.name,
+    `${q.name} quote`,
     `Overall size: ${q.size}`,
-    ...q.lines.map(item => `${amount(item)} × ${item.name} (${item.detail}) at ${usd(item.price)} = ${usd(item.total)}`),
+    "",
+    "Chosen in the designer",
+    ...settings.map(field => `${field.label}: ${chosen(field, q.config)}`),
+    "",
+    "Parts",
+    ...q.lines.flatMap((item, index) => [
+      `${index + 1}. ${item.name}: ${item.detail}`,
+      `   ${amount(item)} at ${usd(item.price)} ${item.unit === "each" ? "each" : "per " + item.unit} = ${usd(item.total)}`,
+    ]),
+    "",
     `Estimated total: ${usd(q.total)}`,
-    "This is a rough estimate. Freight, installation and tax are not included.",
+    "This is an estimate. Freight, installation and tax are not included.",
   ].join("\n");
 }
 

@@ -44,7 +44,8 @@ Needs Node 22.23.4 or newer.
 | Shelving | Height 6, 8, 10 or 12 ft. Width 36 or 48 in. Depth 12, 18 or 24 in. X braces or solid panels. Shelves and units. |
 | Mezzanine | Height 8 to 16 ft, width 10 to 60 ft, length 10 to 100 ft. Which side the stairs are on, and where their landing joins the deck. Optional pallet gate. |
 
-- **Prices are rough market estimates, not IPP's retail prices.** They are all in `src/scripts/creator/prices.js`, with the source of each number. Replace them there with the retail list and every quote follows.
+- **Pallet rack prices come from IPP's supplier quick-ship list** (September 2024), raised 3% because the list is old. Shelving and mezzanine prices are still rough market estimates. All of them are in `src/scripts/creator/prices.js`, with the source of each number.
+- "Request this quote" emails every setting the customer chose and every part with its quantity, unit price and line total.
 - `src/scripts/creator/products.js`: the sizes on offer, the parts list and the price of each design.
 - `src/scripts/creator/geometry.js`: the pieces of each 3D model and its dimension lines, built to match the photos in the brochures in `public/docs/`. `scene.js` draws them with three.js.
 - The mezzanine stairs climb beside the deck to a small landing on its own legs, with open treads and yellow handrails.
@@ -63,7 +64,7 @@ The site is plain static files, so any static host can serve it.
 Before or soon after it goes live:
 
 - **Forms:** set `PUBLIC_FORM_ENDPOINT` when building so the forms send without opening the visitor's email app. See Forms below.
-- **Creator prices:** the Design & Quote totals are market estimates until IPP's price list is entered in `src/scripts/creator/prices.js`. The page labels them as estimates.
+- **Creator prices:** pallet rack totals use the supplier list plus 3%. Shelving and mezzanine totals are market estimates until IPP has prices for them. The page labels every total as an estimate.
 - **Card payment:** not connected. The cart sends an order request.
 
 ## Forms
