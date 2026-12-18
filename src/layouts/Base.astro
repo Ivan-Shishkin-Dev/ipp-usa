@@ -15,9 +15,11 @@ interface Props {
   image?: string;
   /** Structured data for search engines */
   data?: object | object[];
+  /** A full-screen tool: no site header or footer around the page */
+  bare?: boolean;
 }
 
-const { title, description, noindex = false, type = "website", image, data } = Astro.props;
+const { title, description, noindex = false, type = "website", image, data, bare = false } = Astro.props;
 const canonical = new URL(Astro.url.pathname, Astro.site).href;
 // Keep text such as </script> from ending the data block early.
 const json = data && JSON.stringify(data).replaceAll("<", "\\u003c");
@@ -47,6 +49,7 @@ const current = (href: string) => (href === "/" ? path === "/" : path.startsWith
   <body id="top">
     <a class="sr-only rounded-lg bg-white px-4 py-3 focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50" href="#main">Skip to Main Content</a>
 
+    {!bare && <Fragment>
     <div class="on-navy bg-navy-deep text-frost-2">
       <div class="wrap flex min-h-10 items-center justify-between gap-4 text-sm">
         <span>{site.tagline}</span>
@@ -81,10 +84,11 @@ const current = (href: string) => (href === "/" ? path === "/" : path.startsWith
         </div>
       </div>
     </header>
+    </Fragment>}
 
     <main id="main"><slot /></main>
 
-    <footer class="on-navy bg-navy-deep text-frost-2">
+    {!bare && <footer class="on-navy bg-navy-deep text-frost-2">
       <div class="wrap grid gap-x-6 gap-y-10 py-16 sm:grid-cols-2 lg:grid-cols-[1.3fr_0.7fr_0.8fr_1.4fr]">
         <div>
           <a class="inline-block rounded-xl bg-white p-3" href="/">
@@ -123,7 +127,7 @@ const current = (href: string) => (href === "/" ? path === "/" : path.startsWith
           <p class="mt-3 text-sm text-frost empty:hidden" data-status role="status" aria-live="polite"></p>
         </form>
       </div>
-    </footer>
+    </footer>}
 
     <script>
       import "../scripts/site.js";

@@ -1,7 +1,7 @@
 // The Design & Quote page: reads the controls, keeps each product's settings,
 // and redraws the model and the quote on every change.
 import { products, normalize, limits, quote, quoteText, usd, amount } from "./products.js";
-import { members } from "./geometry.js";
+import { members, dimensions } from "./geometry.js";
 
 const KEY = "ipp-creator";
 const keys = Object.keys(products);
@@ -56,7 +56,8 @@ function write(key) {
 function draw({ reset = false } = {}) {
   const q = quote(active, configs[active]);
 
-  $("#quote-name").textContent = q.name;
+  $("#model-name").textContent = q.name;
+  $("#quote-name").textContent = `${q.name}, ${q.size}`;
   $("#quote-size").textContent = q.size;
   $("#quote-lines").replaceChildren(...q.lines.map(item => {
     const row = $("#quote-line").content.firstElementChild.cloneNode(true);
@@ -70,9 +71,9 @@ function draw({ reset = false } = {}) {
   $("#quote-total").textContent = usd(q.total);
   $("#request-summary").textContent = `${q.name}, ${q.size}. Estimated total ${usd(q.total)}.`;
   $("#request-design").value = quoteText(q);
-  canvas.setAttribute("aria-label", `3D model of a ${q.name.toLowerCase()}, ${q.size}. Drag to spin it.`);
+  canvas.setAttribute("aria-label", `3D model of a ${q.name.toLowerCase()}, ${q.size}. Drag to turn it.`);
 
-  scene?.show(members(active, q.config), { reset });
+  scene?.show(members(active, q.config), { reset, dimensions: dimensions(active, q.config) });
   try {
     localStorage.setItem(KEY, JSON.stringify({ active, configs }));
   } catch {
@@ -138,14 +139,28 @@ addEventListener("hashchange", () => {
 
 open(active);
 
+// The quote request opens over the designer and closes with its button, Escape or a click outside.
+const request = $("#request-dialog");
+$("#request-open").addEventListener("click", () => request.showModal());
+$("#request-close").addEventListener("click", () => request.close());
+request.addEventListener("click", event => { if (event.target === request) request.close(); });
+
 // The 3D view loads after the controls and the quote, which work without it.
 try {
-  const { createScene } = await import("./scene.js");
-  scene = createScene(canvas);
+  const [{ createScene }] = await Promise.all([
+    import("./scene.js"),
+    // The labels in the model are drawn with the page's typeface, so wait for it.
+    document.fonts.load('600 30px "Archivo Variable"').catch(() => {}),
+  ]);
+  const viewButtons = [...document.querySelectorAll("[data-view]")];
+  scene = createScene(canvas, {
+    reducedMotion: matchMedia("(prefers-reduced-motion: reduce)").matches,
+    onView: name => viewButtons.forEach(button => button.setAttribute("aria-pressed", String(button.dataset.view === name))),
+  });
   $("#view-tools").hidden = false;
+  for (const button of viewButtons) button.addEventListener("click", () => scene.view(button.dataset.view));
   $("#zoom-in").addEventListener("click", () => scene.zoomBy(0.8));
   $("#zoom-out").addEventListener("click", () => scene.zoomBy(1.25));
-  $("#view-reset").addEventListener("click", () => scene.resetView());
   draw({ reset: true });
 } catch {
   canvas.hidden = true;
