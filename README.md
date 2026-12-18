@@ -42,11 +42,12 @@ Needs Node 22.23.4 or newer.
 | --- | --- |
 | Pallet rack | Upright width 36, 42 or 48 in. Height 10 to 30 ft. Z or X bracing. Bays, beam length, beam levels, wire decking. |
 | Shelving | Height 6, 8, 10 or 12 ft. Width 36 or 48 in. Depth 12, 18 or 24 in. X braces or solid panels. Shelves and units. |
-| Mezzanine | Height 8 to 16 ft, width 10 to 60 ft, length 10 to 100 ft. Which side the ladder is on, and where. |
+| Mezzanine | Height 8 to 16 ft, width 10 to 60 ft, length 10 to 100 ft. Which side the stairs are on, and where. Optional pallet gate. |
 
 - **Prices are rough market estimates, not IPP's retail prices.** They are all in `src/scripts/creator/prices.js`, with the source of each number. Replace them there with the retail list and every quote follows.
 - `src/scripts/creator/products.js`: the sizes on offer, the parts list and the price of each design.
-- `src/scripts/creator/geometry.js`: the pieces of each 3D model. `scene.js` draws them with three.js.
+- `src/scripts/creator/geometry.js`: the pieces of each 3D model and its dimension lines, built to match the photos in the brochures in `public/docs/`. `scene.js` draws them with three.js.
+- The page is full screen, without the site header and footer (`bare` on the `Base` layout). "Back to site" leaves it.
 - "Request this quote" sends the parts list and total through the same form handling as the rest of the site.
 
 ## Forms
