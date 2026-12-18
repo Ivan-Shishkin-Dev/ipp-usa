@@ -1,0 +1,164 @@
+---
+// The 3D creator: size a pallet rack, shelving or a mezzanine and get an estimated quote.
+import Base from "../layouts/Base.astro";
+import PageHero from "../components/PageHero.astro";
+import { products } from "../scripts/creator/products.js";
+import { site } from "../data/site";
+
+const keys = Object.keys(products) as (keyof typeof products)[];
+const stepButton = "flex size-12 cursor-pointer items-center justify-center text-xl transition-colors hover:bg-raised focus-visible:-outline-offset-2 disabled:cursor-not-allowed disabled:text-ink-3/50 disabled:hover:bg-transparent";
+const viewButton = "flex size-10 cursor-pointer items-center justify-center rounded-lg border border-ink/20 bg-white text-lg transition-colors hover:border-ink/45";
+---
+<Base title="Design & Quote | Industrial Products Plus"
+  description="Size a pallet rack, steel shelving or a mezzanine in 3D and get an estimated price from Industrial Products Plus.">
+  <PageHero title="Design & Quote" label="3D creator" trail={[["/", "Home"]]}
+    intro="Size a pallet rack, shelving or a mezzanine, see it in 3D, and watch the estimated price change as you go." />
+
+  <section class="wrap py-12 lg:py-16">
+    <div class="inline-flex max-w-full gap-1 overflow-x-auto rounded-xl border border-ink/10 bg-white p-1" role="tablist" aria-label="Product to design">
+      {keys.map((key, i) => (
+        <button class="h-11 cursor-pointer rounded-lg px-4 font-medium whitespace-nowrap text-ink-2 transition-colors hover:text-ink aria-selected:bg-navy aria-selected:text-frost sm:px-5"
+          type="button" role="tab" id={`tab-${key}`} data-tab={key} aria-controls={`panel-${key}`} aria-selected={i === 0 ? "true" : "false"} tabindex={i === 0 ? 0 : -1}>
+          {products[key].name}
+        </button>
+      ))}
+    </div>
+
+    <div class="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,440px)] lg:gap-8">
+      <div class="panel lg:sticky lg:top-24">
+        <div class="relative aspect-[4/3] bg-linear-to-b from-white to-raised lg:aspect-auto lg:h-[min(620px,calc(100vh-11rem))]">
+          <canvas id="model" class="block size-full cursor-grab active:cursor-grabbing" role="img" aria-label="3D model"></canvas>
+          <p id="model-missing" class="absolute inset-0 flex items-center justify-center px-6 text-center text-ink-2" hidden>
+            The 3D view can’t run in this browser. The sizes and the quote still work.
+          </p>
+          <div id="view-tools" class="absolute top-3 right-3 flex gap-2" hidden>
+            <button class={viewButton} type="button" id="zoom-in" aria-label="Zoom in">+</button>
+            <button class={viewButton} type="button" id="zoom-out" aria-label="Zoom out">−</button>
+            <button class={`${viewButton} w-auto px-3 text-sm font-medium`} type="button" id="view-reset">Reset view</button>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 border-t border-ink/10 px-6 py-4">
+          <p class="font-medium tabular-nums" id="quote-size"></p>
+          <p class="text-sm text-ink-2">Drag to spin. The person shown is 6 ft tall.</p>
+        </div>
+      </div>
+
+      <div class="grid gap-6">
+        {keys.map((key, i) => (
+          <form class="panel" data-product={key} id={`panel-${key}`} role="tabpanel" aria-labelledby={`tab-${key}`} hidden={i !== 0} novalidate>
+            <div class="flex items-start justify-between gap-4 border-b border-ink/10 px-6 py-5">
+              <div>
+                <h2 class="text-xl">{products[key].name}</h2>
+                <p class="mt-1 text-sm text-ink-2">{products[key].blurb} <a class="link text-ink" href={products[key].brochure} target="_blank" rel="noopener">Brochure (PDF)</a></p>
+              </div>
+              <button class="link shrink-0 cursor-pointer text-sm" type="button" data-reset>Reset</button>
+            </div>
+            <div class="grid gap-6 px-6 py-6">
+              {products[key].fields.map(field => {
+                const id = `${key}-${field.key}`;
+                const hint = "hint" in field && <span class="ml-2 text-sm font-normal text-ink-3">{field.hint}</span>;
+                if (field.type === "choice") return (
+                  <fieldset>
+                    <legend class="font-medium">{field.label}{hint}</legend>
+                    <div class="mt-2 flex flex-wrap gap-2">
+                      {field.options.map(option => (
+                        <label class="cursor-pointer">
+                          <input class="peer sr-only" type="radio" name={field.key} value={String(option.value)} checked={option.value === products[key].defaults[field.key]} />
+                          <span class="flex h-11 min-w-16 items-center justify-center rounded-lg border border-ink/30 bg-white px-4 font-medium tabular-nums transition-colors hover:border-ink/60 peer-checked:border-navy peer-checked:bg-navy peer-checked:text-frost peer-focus-visible:outline-2 peer-focus-visible:outline-offset-3 peer-focus-visible:outline-ink">{option.label}</span>
+                        </label>
+                      ))}
+                    </div>
+                  </fieldset>
+                );
+                if (field.type === "range") return (
+                  <div>
+                    <div class="flex items-baseline justify-between gap-4">
+                      <label class="font-medium" for={id}>{field.label}{hint}</label>
+                      <output class="font-medium tabular-nums" for={id} data-for={field.key}>{field.show(products[key].defaults)}</output>
+                    </div>
+                    <input class="mt-3 block h-6 w-full cursor-pointer accent-blue" id={id} name={field.key} type="range"
+                      min={field.min} max={field.max} step={field.step} value={products[key].defaults[field.key]} />
+                  </div>
+                );
+                if (field.type === "count") return (
+                  <div class="flex items-center justify-between gap-4">
+                    <label class="font-medium" for={id}>{field.label}{"hint" in field && <span class="block text-sm font-normal text-ink-3">{field.hint}</span>}</label>
+                    <div class="inline-flex shrink-0 items-center rounded-lg border border-ink/45 bg-white">
+                      <button class={`${stepButton} rounded-l-lg`} type="button" data-step="-1" data-for={field.key} aria-label={`Fewer: ${field.label}`}>−</button>
+                      <input class="h-12 w-14 border-x border-ink/15 bg-white text-center tabular-nums [appearance:textfield] focus-visible:-outline-offset-2 [&::-webkit-inner-spin-button]:appearance-none"
+                        id={id} name={field.key} type="number" inputmode="numeric" min={field.min} max={field.max} step="1" value={products[key].defaults[field.key]} />
+                      <button class={`${stepButton} rounded-r-lg`} type="button" data-step="1" data-for={field.key} aria-label={`More: ${field.label}`}>+</button>
+                    </div>
+                  </div>
+                );
+                return (
+                  <label class="flex cursor-pointer items-center gap-3 font-medium">
+                    <input class="check" type="checkbox" name={field.key} checked={products[key].defaults[field.key] === true} />
+                    {field.label}
+                  </label>
+                );
+              })}
+            </div>
+          </form>
+        ))}
+
+        <div class="panel" aria-live="polite">
+          <div class="border-b border-ink/10 px-6 py-5">
+            <h2 class="text-xl">Your quote</h2>
+            <p class="mt-1 text-sm text-ink-2" id="quote-name"></p>
+          </div>
+          <table class="w-full text-left">
+            <thead class="sr-only">
+              <tr><th scope="col">Part</th><th scope="col">Quantity</th><th scope="col">Price each</th><th scope="col">Total</th></tr>
+            </thead>
+            <tbody class="divide-y divide-ink/10" id="quote-lines"></tbody>
+          </table>
+          <div class="border-t border-ink/15 px-6 py-5">
+            <p class="flex items-baseline justify-between gap-4 text-lg font-medium"><span>Estimated total</span><span class="text-2xl tabular-nums" id="quote-total"></span></p>
+            <p class="mt-2 text-sm text-ink-2">A rough estimate from typical market prices. Freight, installation and tax are not included. We confirm the final price with you.</p>
+            <a class="btn btn-primary mt-5 w-full" href="#request">Request this quote</a>
+          </div>
+        </div>
+        <noscript><p class="panel px-6 py-6">The creator needs JavaScript. For a quote by phone, call {site.phone}.</p></noscript>
+      </div>
+    </div>
+  </section>
+
+  <template id="quote-line">
+    <tr class="align-top">
+      <td class="py-4 pr-3 pl-6"><span class="block font-medium" data-name></span><span class="block text-sm text-ink-2" data-detail></span></td>
+      <td class="px-3 py-4 text-right whitespace-nowrap tabular-nums"><span data-qty></span><span class="block text-sm text-ink-2">at <span data-price></span></span></td>
+      <td class="py-4 pr-6 pl-3 text-right font-medium whitespace-nowrap tabular-nums" data-total></td>
+    </tr>
+  </template>
+
+  <section class="on-navy bg-navy text-frost" id="request">
+    <div class="wrap grid gap-10 py-16 lg:grid-cols-2 lg:py-20">
+      <div>
+        <h2 class="max-w-[18ch] text-section">Request this quote</h2>
+        <p class="mt-5 max-w-[52ch] text-lg text-frost-2">Send us the design you built above. We’ll check it, confirm the price and get back to you.</p>
+        <p class="mt-8 text-sm text-frost-2">Your design</p>
+        <p class="mt-2 max-w-[52ch] text-lg" id="request-summary"></p>
+        <p class="mt-8 text-frost-2">Or call <a class="link text-frost tabular-nums" href={site.phoneHref}>{site.phone}</a></p>
+      </div>
+      <form class="grid gap-5 rounded-2xl bg-white p-5 text-ink sm:grid-cols-2 sm:p-8 [&_:focus-visible]:outline-ink [&_label]:font-medium"
+        data-form="Design quote request" data-subject="Design quote request" data-success="Quote request submitted!" data-redirect="/quote-received/">
+        <label>First Name<input class="field" name="first-name" autocomplete="given-name" required maxlength="100" /></label>
+        <label>Last Name<input class="field" name="last-name" autocomplete="family-name" required maxlength="100" /></label>
+        <label>Email<input class="field" name="email" type="email" autocomplete="email" required maxlength="150" /></label>
+        <label>Phone Number<input class="field" name="phone" type="tel" autocomplete="tel" maxlength="40" /></label>
+        <label class="sm:col-span-2">Company Name<input class="field" name="company-name" autocomplete="organization" maxlength="120" /></label>
+        <label class="sm:col-span-2">Anything else we should know?<textarea class="field" name="details" rows="4" maxlength="2000"></textarea></label>
+        <textarea id="request-design" name="design" data-label="Design" hidden readonly></textarea>
+        <div class="sm:col-span-2">
+          <button class="btn btn-primary" type="submit">Request Quote</button>
+          <p class="mt-3 wrap-anywhere text-ink-2 empty:hidden" data-status role="status" aria-live="polite"></p>
+        </div>
+      </form>
+    </div>
+  </section>
+</Base>
+
+<script>
+  import "../scripts/creator/main.js";
+</script>
