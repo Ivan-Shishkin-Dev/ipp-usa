@@ -1,0 +1,80 @@
+---
+import { getImage } from "astro:assets";
+import PageHero from "../components/PageHero.astro";
+import { photo, productPath, products } from "../data/catalog";
+import Base from "../layouts/Base.astro";
+
+// What the cart needs to show any product: the cart itself only stores slugs.
+const entries = await Promise.all(products.map(async product => {
+  const image = await getImage({ src: photo(product.media[0].file), width: 192, height: 192, fit: "contain", background: "#ffffff", quality: 78 });
+  return [product.slug, { name: product.name, price: product.price, href: productPath(product.slug), image: image.src, inStock: product.inStock }];
+}));
+const lookup = JSON.stringify(Object.fromEntries(entries)).replaceAll("<", "\\u003c");
+---
+<Base title="Cart | Industrial Products Plus" description="Review the products in your cart." noindex>
+  <PageHero title="My cart" trail={[["/", "Home"]]} current="Cart" />
+
+  <section class="wrap py-12 lg:py-16">
+    <div id="cart-empty" class="panel px-6 py-16 text-center" hidden>
+      <h2 class="text-xl">Cart is empty</h2>
+      <a class="btn btn-primary mt-6" href="/shop/">Continue Browsing</a>
+    </div>
+
+    <div id="cart-full" class="grid items-start gap-6 lg:grid-cols-[1fr_380px] lg:gap-8" hidden>
+      <ul id="cart-lines" class="panel divide-y divide-ink/10"></ul>
+
+      <aside class="panel lg:sticky lg:top-24">
+        <h2 class="border-b border-ink/10 px-6 py-5 text-xl">Order summary</h2>
+        <dl class="grid gap-3 px-6 py-5 tabular-nums">
+          <div class="flex justify-between gap-4"><dt class="text-ink-2">Subtotal</dt><dd id="cart-subtotal"></dd></div>
+          <div class="flex justify-between gap-4 border-t border-ink/10 pt-3 text-lg font-medium"><dt>Total</dt><dd id="cart-total"></dd></div>
+        </dl>
+        <div class="border-t border-ink/10 px-6 py-5">
+          <button class="btn btn-primary w-full" type="button" id="checkout-open" aria-expanded="false" aria-controls="checkout">Checkout</button>
+        </div>
+
+        <form id="checkout" class="grid gap-4 border-t border-ink/10 px-6 py-6 [&_label]:font-medium" hidden
+          data-form="Order" data-subject="Order" data-success="Thank you. We received your order and will be in touch to confirm it.">
+          <p class="text-ink-2">Send us your order and we’ll confirm it with you, along with payment and delivery.</p>
+          <label>First Name<input class="field" name="first-name" autocomplete="given-name" required maxlength="100" /></label>
+          <label>Last Name<input class="field" name="last-name" autocomplete="family-name" required maxlength="100" /></label>
+          <label>Email<input class="field" name="email" type="email" autocomplete="email" required maxlength="150" /></label>
+          <label>Phone Number<input class="field" name="phone" type="tel" autocomplete="tel" maxlength="40" /></label>
+          <label>Shipping Address<textarea class="field" name="address" autocomplete="street-address" rows="3" required maxlength="400"></textarea></label>
+          <label>Add a note<textarea class="field" name="note" rows="2" maxlength="1000"></textarea></label>
+          <textarea name="order" data-label="Order" hidden readonly></textarea>
+          <button class="btn btn-primary" type="submit">Send Order</button>
+          <p class="wrap-anywhere text-ink-2 empty:hidden" data-status role="status" aria-live="polite"></p>
+        </form>
+      </aside>
+    </div>
+
+    <noscript><p class="panel px-6 py-8">The cart needs JavaScript. To order by phone, call 714-641-8100.</p></noscript>
+  </section>
+
+  <template id="cart-line">
+    <li class="grid grid-cols-[80px_1fr] gap-x-4 gap-y-3 p-4 sm:grid-cols-[96px_1fr_auto] sm:gap-x-6 sm:p-6">
+      <a class="row-span-2 block aspect-square overflow-hidden rounded-lg border border-ink/10 bg-white sm:row-span-1" data-href tabindex="-1" aria-hidden="true"><img class="size-full object-contain" data-image alt="" width="96" height="96" /></a>
+      <div class="min-w-0">
+        <h3 class="text-lg leading-6 [font-stretch:100%]"><a class="hover:underline hover:underline-offset-4" data-href data-name></a></h3>
+        <p class="mt-1 text-sm text-ink-2 tabular-nums" data-price></p>
+        <p class="mt-1 text-sm text-ink-2 empty:hidden" data-option></p>
+      </div>
+      <div class="col-start-2 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 sm:col-start-3 sm:flex-col sm:items-end sm:justify-start">
+        <div class="inline-flex items-center rounded-lg border border-ink/45 bg-white">
+          <button class="flex size-11 cursor-pointer items-center justify-center rounded-l-lg text-xl transition-colors hover:bg-raised focus-visible:-outline-offset-2" type="button" data-step="-1" data-control="less">−</button>
+          <input class="h-11 w-14 border-x border-ink/15 bg-white text-center tabular-nums [appearance:textfield] focus-visible:-outline-offset-2 [&::-webkit-inner-spin-button]:appearance-none"
+            type="number" inputmode="numeric" min="1" max="999" step="1" data-qty data-control="qty" />
+          <button class="flex size-11 cursor-pointer items-center justify-center rounded-r-lg text-xl transition-colors hover:bg-raised focus-visible:-outline-offset-2" type="button" data-step="1" data-control="more">+</button>
+        </div>
+        <p class="font-medium tabular-nums" data-total></p>
+        <button class="link cursor-pointer text-sm text-ink-2" type="button" data-remove data-control="remove">Remove</button>
+      </div>
+    </li>
+  </template>
+  <script is:inline type="application/json" id="cart-products" set:html={lookup} />
+</Base>
+
+<script>
+  import "../scripts/cart.js";
+</script>

@@ -1,0 +1,81 @@
+---
+import PageHero from "../components/PageHero.astro";
+import faqs from "../data/faqs.json";
+import Base from "../layouts/Base.astro";
+
+const data = {
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  mainEntity: faqs.flatMap(topic => topic.questions).map(item => ({
+    "@type": "Question",
+    name: item.q,
+    acceptedAnswer: { "@type": "Answer", text: item.a.join(" ") },
+  })),
+};
+---
+<Base title="FAQs | Industrial Products Plus" description="Answers about modular offices, material handling, pallet rack safety and mezzanines from Industrial Products Plus." data={data}>
+  <PageHero title="Frequently asked questions">
+    <form id="faq-search" class="lg:justify-self-end" role="search">
+      <label class="block w-full text-frost-2 lg:w-96">Looking for something?
+        <input class="field border-frost/30" type="search" name="q" autocomplete="off" />
+      </label>
+    </form>
+  </PageHero>
+
+  <section class="wrap grid items-start gap-6 py-12 lg:grid-cols-[320px_1fr] lg:gap-8 lg:py-16">
+    <div class="panel lg:sticky lg:top-24" id="faq-topics" role="group" aria-label="Topics">
+      {faqs.map((topic, index) => (
+        <button class="panel-action w-full cursor-pointer border-b border-ink/10 text-left last:border-b-0 aria-pressed:bg-navy aria-pressed:text-frost aria-pressed:hover:bg-navy"
+          type="button" data-topic={index} aria-pressed={index === 0 ? "true" : "false"}>{topic.topic}</button>
+      ))}
+    </div>
+    <div>
+      {faqs.map((topic, index) => (
+        <section class="faq-group mb-6 last:mb-0" data-group={index} hidden={index > 0}>
+          <h2 class="mb-4 text-2xl">{topic.topic}</h2>
+          <div class="panel divide-y divide-ink/10">
+            {topic.questions.map((item, i) => (
+              <details class="fold faq" open={index === 0 && i === 0} data-search={`${item.q} ${item.a.join(" ")}`.toLowerCase()}>
+                <summary><h3 class="text-lg font-medium [font-stretch:100%]">{item.q}</h3></summary>
+                <div class="prose prose-sm px-6 pb-6">{item.a.map(text => <p>{text}</p>)}</div>
+              </details>
+            ))}
+          </div>
+        </section>
+      ))}
+      <p class="panel px-6 py-12 text-center text-ink-2" id="no-faqs" role="status" hidden>No questions match your search.</p>
+    </div>
+  </section>
+</Base>
+
+<script>
+  const form = document.querySelector<HTMLFormElement>("#faq-search")!;
+  const topics = [...document.querySelectorAll<HTMLButtonElement>("#faq-topics [data-topic]")];
+  const groups = [...document.querySelectorAll<HTMLElement>(".faq-group")];
+  const none = document.querySelector<HTMLElement>("#no-faqs")!;
+  let chosen = 0;
+
+  // Without a search, one topic shows at a time. A search looks through every topic.
+  function update() {
+    const words = form.q.value.toLowerCase().split(/\s+/).filter(Boolean);
+    let shown = 0;
+    groups.forEach((group, index) => {
+      let matches = 0;
+      for (const item of group.querySelectorAll<HTMLElement>(".faq")) {
+        item.hidden = !words.every((word: string) => item.dataset.search!.includes(word));
+        if (!item.hidden) matches++;
+      }
+      group.hidden = words.length ? matches === 0 : index !== chosen;
+      if (!group.hidden) shown += matches;
+    });
+    topics.forEach((topic, index) => topic.setAttribute("aria-pressed", String(!words.length && index === chosen)));
+    none.hidden = shown > 0;
+  }
+  topics.forEach((topic, index) => topic.addEventListener("click", () => {
+    chosen = index;
+    form.q.value = "";
+    update();
+  }));
+  form.addEventListener("input", update);
+  form.addEventListener("submit", event => { event.preventDefault(); update(); });
+</script>

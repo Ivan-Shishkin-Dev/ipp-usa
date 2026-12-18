@@ -1,0 +1,9 @@
+---
+import ShopPage from "../../components/ShopPage.astro";
+import { categories } from "../../data/catalog";
+
+export function getStaticPaths() {
+  return categories.filter(item => item.slug).map(item => ({ params: { category: item.slug } }));
+}
+---
+<ShopPage slug={Astro.params.category} />

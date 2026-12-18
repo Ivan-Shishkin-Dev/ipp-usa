@@ -1,0 +1,133 @@
+---
+import "../styles/global.css";
+import { Image } from "astro:assets";
+import logo from "../assets/site/logo.jpg";
+import logoFooter from "../assets/site/logo-footer.png";
+import { legal, nav, site, social } from "../data/site";
+
+interface Props {
+  title: string;
+  description: string;
+  /** Keep this page out of search results */
+  noindex?: boolean;
+  type?: "website" | "article" | "product";
+  /** Full address of the image used when the page is shared */
+  image?: string;
+  /** Structured data for search engines */
+  data?: object | object[];
+}
+
+const { title, description, noindex = false, type = "website", image, data } = Astro.props;
+const canonical = new URL(Astro.url.pathname, Astro.site).href;
+// Keep text such as </script> from ending the data block early.
+const json = data && JSON.stringify(data).replaceAll("<", "\\u003c");
+const path = Astro.url.pathname;
+const current = (href: string) => (href === "/" ? path === "/" : path.startsWith(href));
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content={description} />
+    <title>{title}</title>
+    {noindex ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={canonical} />}
+    <meta property="og:site_name" content={site.name} />
+    <meta property="og:type" content={type} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    {image && <meta property="og:image" content={image} />}
+    <meta name="twitter:card" content={image ? "summary_large_image" : "summary"} />
+    <link rel="sitemap" href="/sitemap-index.xml" />
+    <link rel="alternate" type="application/rss+xml" title={`${site.name} - RSS`} href="/blog-feed.xml" />
+    {json && <script is:inline type="application/ld+json" set:html={json} />}
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  </head>
+  <body id="top">
+    <a class="sr-only rounded-lg bg-white px-4 py-3 focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50" href="#main">Skip to Main Content</a>
+
+    <div class="on-navy bg-navy-deep text-frost-2">
+      <div class="wrap flex min-h-10 items-center justify-between gap-4 text-sm">
+        <span>{site.tagline}</span>
+        <a class="shrink-0 tabular-nums transition-colors hover:text-frost" href={site.phoneHref}>Call Us {site.phone}</a>
+      </div>
+    </div>
+
+    <header class="sticky top-0 z-20 border-b border-ink/10 bg-white">
+      <div class="wrap relative flex min-h-18 items-center justify-between gap-6">
+        <a class="shrink-0" href="/">
+          <Image class="h-12 w-auto lg:h-14" src={logo} alt={site.name} widths={[180, 360, 540]} sizes="180px" quality={90} loading="eager" />
+        </a>
+        <div class="flex items-center gap-3 lg:gap-8">
+          <nav class="hidden gap-7 lg:flex" aria-label="Main navigation">
+            {nav.map(([href, text]) => (
+              <a class="font-medium text-ink-2 underline-offset-8 transition-colors hover:text-ink aria-[current]:text-ink aria-[current]:underline aria-[current]:decoration-blue aria-[current]:decoration-2"
+                href={href} aria-current={current(href) ? "page" : undefined}>{text}</a>
+            ))}
+          </nav>
+          <a class="btn btn-sm btn-plain tabular-nums" href="/cart/" aria-label="Cart">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h2.5l2.2 11h10.6L20.5 7H7M9.5 19.5h.01M17 19.5h.01" /></svg>
+            Cart <span data-cart-count>0</span>
+          </a>
+          <details id="menu" class="lg:hidden">
+            <summary class="flex size-10 cursor-pointer list-none items-center justify-center rounded-lg border border-ink/20 [&::-webkit-details-marker]:hidden" aria-label="Menu">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
+            </summary>
+            <nav class="absolute inset-x-0 top-full mt-2 flex flex-col rounded-xl border border-ink/10 bg-white p-2 shadow-[0_8px_24px_rgba(0,0,0,0.06)]" aria-label="Mobile navigation">
+              {nav.map(([href, text]) => <a class="flex min-h-11 items-center rounded-lg px-3 font-medium hover:bg-raised aria-[current]:bg-raised" href={href} aria-current={current(href) ? "page" : undefined}>{text}</a>)}
+            </nav>
+          </details>
+        </div>
+      </div>
+    </header>
+
+    <main id="main"><slot /></main>
+
+    <footer class="on-navy bg-navy-deep text-frost-2">
+      <div class="wrap grid gap-x-6 gap-y-10 py-16 sm:grid-cols-2 lg:grid-cols-[1.3fr_0.7fr_0.8fr_1.4fr]">
+        <div>
+          <a class="inline-block rounded-xl bg-white p-3" href="/">
+            <Image class="h-auto w-44" src={logoFooter} alt={site.name} widths={[176, 352, 528]} sizes="176px" />
+          </a>
+          <p class="mt-5"><a class="tabular-nums transition-colors hover:text-frost" href={site.phoneHref}>{site.phoneLong}</a></p>
+          <p class="mt-2">{site.address.map((line, i) => <Fragment>{i > 0 && <br />}{line}</Fragment>)}</p>
+          <ul class="mt-5 flex gap-2">
+            {social.map(([name, href, icon]) => (
+              <li>
+                <a class="flex size-11 items-center justify-center rounded-lg border border-frost/20 transition-colors hover:border-frost/50 hover:text-frost" href={href} target="_blank" rel="noopener" aria-label={name} title={name}>
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d={icon} /></svg>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div class="flex flex-col items-start gap-2">
+          <h3 class="mb-1 text-frost">Explore</h3>
+          {nav.map(([href, text]) => <a class="transition-colors hover:text-frost" href={href}>{text}</a>)}
+        </div>
+        <div class="flex flex-col items-start gap-2">
+          <h3 class="mb-1 text-frost">Policies</h3>
+          {legal.map(([href, text]) => <a class="transition-colors hover:text-frost" href={href}>{text}</a>)}
+        </div>
+        <form class="[&_:focus-visible]:outline-frost" data-form="Newsletter signup" data-subject="Newsletter signup" data-success="Thanks for submitting!">
+          <h3 class="mb-1 text-frost">Stay Connected with Us</h3>
+          <label class="mt-3 block text-sm">Enter Here
+            <input class="field border-frost/30" type="email" name="email" autocomplete="email" required maxlength="150" />
+          </label>
+          <label class="mt-4 flex cursor-pointer items-start gap-3 text-sm">
+            <input class="check mt-0.5 border-frost/40" type="checkbox" name="agree" value="Yes" required />
+            <span>I agree to the <a class="link" href="/terms-conditions/">terms &amp; conditions</a></span>
+          </label>
+          <button class="btn btn-primary mt-5" type="submit">Submit</button>
+          <p class="mt-3 text-sm text-frost empty:hidden" data-status role="status" aria-live="polite"></p>
+        </form>
+      </div>
+    </footer>
+
+    <script>
+      import "../scripts/site.js";
+      import "../scripts/forms.js";
+    </script>
+  </body>
+</html>

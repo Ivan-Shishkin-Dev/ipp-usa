@@ -1,0 +1,142 @@
+---
+import { getImage, Image } from "astro:assets";
+import PageHero from "../../components/PageHero.astro";
+import Share from "../../components/Share.astro";
+import { money, photo, productPath, products, type Product } from "../../data/catalog";
+import { site } from "../../data/site";
+import Base from "../../layouts/Base.astro";
+
+export function getStaticPaths() {
+  return products.map(product => ({ params: { slug: product.slug }, props: { product } }));
+}
+
+interface Props {
+  product: Product;
+}
+const { product } = Astro.props;
+const url = new URL(productPath(product.slug), Astro.site).href;
+const lead = await getImage({ src: photo(product.media[0].file), width: 1200, format: "jpeg" });
+const leadUrl = new URL(lead.src, Astro.site).href;
+const description = product.summary || `${product.name} from ${site.name}.`;
+const data = [
+  {
+    "@context": "https://schema.org",
+    "@type": "Product",
+    name: product.name,
+    description,
+    image: leadUrl,
+    ...(product.brand && { brand: { "@type": "Brand", name: product.brand } }),
+    offers: {
+      "@type": "Offer",
+      url,
+      priceCurrency: "USD",
+      price: product.price.toFixed(2),
+      availability: product.inStock ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
+    },
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: "Home", item: new URL("/", Astro.site).href },
+      { "@type": "ListItem", position: 2, name: "All Products", item: new URL("/shop/", Astro.site).href },
+      { "@type": "ListItem", position: 3, name: product.name, item: url },
+    ],
+  },
+];
+const fit = product.brand ? "object-contain" : "object-cover";
+---
+<Base title={`${product.name} | Industrial Products Plus`} description={description} type="product" image={leadUrl} data={data}>
+  <PageHero title={product.name} label={product.brand ?? undefined} trail={[["/", "Home"], ["/shop/", "All Products"]]} />
+
+  <section class="wrap grid items-start gap-8 py-12 lg:grid-cols-2 lg:gap-12 lg:py-16">
+    <div id="photos" class="lg:sticky lg:top-24">
+      <div class="panel relative aspect-square bg-white">
+        {product.media.map((item, index) => (
+          <div class="absolute inset-0" data-slide={index} hidden={index > 0}>
+            {item.type === "video" ? (
+              <video class="size-full bg-navy-deep object-contain" controls preload="none" playsinline poster={photo(item.file).src} src={item.video} aria-label={`${product.name} video`}></video>
+            ) : (
+              <Image class:list={["size-full", fit]} src={photo(item.file)} alt={index === 0 ? product.name : `${product.name}, photo ${index + 1}`}
+                widths={[480, 800, 1200]} sizes="(min-width: 1024px) 50vw, 100vw" quality={84}
+                loading={index === 0 ? "eager" : "lazy"} fetchpriority={index === 0 ? "high" : undefined} />
+            )}
+          </div>
+        ))}
+        {product.ribbon && <span class="absolute top-4 left-4 rounded-md bg-blue px-2.5 py-1 text-sm font-medium text-white">{product.ribbon}</span>}
+      </div>
+      {product.media.length > 1 && (
+        <ul class="mt-4 grid grid-cols-5 gap-3 sm:grid-cols-6" aria-label="Photos">
+          {product.media.map((item, index) => (
+            <li>
+              <button class="relative block aspect-square w-full cursor-pointer overflow-hidden rounded-lg border border-ink/15 bg-white transition-colors hover:border-ink/40 aria-[current]:border-2 aria-[current]:border-blue"
+                type="button" data-thumb={index} aria-current={index === 0 ? "true" : undefined}
+                aria-label={item.type === "video" ? "Show video" : `Show photo ${index + 1}`}>
+                <Image class:list={["size-full", fit]} src={photo(item.file)} alt="" width={160} height={160} fit="contain" background="#ffffff" quality={78} loading="lazy" />
+                {item.type === "video" && (
+                  <span class="absolute inset-0 grid place-items-center bg-navy-deep/35 text-white">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>
+                  </span>
+                )}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+
+    <div>
+      {product.description && <div class="prose" set:html={product.description} />}
+      <p class="mt-6 border-t border-ink/15 pt-6 text-2xl font-medium tabular-nums"><span class="sr-only">Price </span>{money(product.price)}</p>
+
+      <form id="buy" class="mt-6 grid gap-5 [&_label]:font-medium" data-slug={product.slug} data-name={product.name}>
+        {product.inStock && product.options.map(option => (
+          <label>{option.title}{option.required && <span aria-hidden="true"> *</span>}
+            <select class="field cursor-pointer" name={option.title} required={option.required} data-option>
+              <option value="">Select</option>
+              {option.choices.map(choice => <option value={choice.label} data-media={choice.media}>{choice.label}</option>)}
+            </select>
+          </label>
+        ))}
+        {product.inStock && (
+          <div>
+            <label class="block" for="qty">Quantity<span aria-hidden="true"> *</span></label>
+            <div class="mt-2 inline-flex items-center rounded-lg border border-ink/45 bg-white">
+              <button class="flex size-12 cursor-pointer items-center justify-center rounded-l-lg text-xl transition-colors hover:bg-raised focus-visible:-outline-offset-2" type="button" data-step="-1" aria-label="Decrease quantity">−</button>
+              <input class="h-12 w-16 border-x border-ink/15 bg-white text-center tabular-nums [appearance:textfield] focus-visible:-outline-offset-2 [&::-webkit-inner-spin-button]:appearance-none"
+                id="qty" name="qty" type="number" inputmode="numeric" min="1" max="999" step="1" value="1" required />
+              <button class="flex size-12 cursor-pointer items-center justify-center rounded-r-lg text-xl transition-colors hover:bg-raised focus-visible:-outline-offset-2" type="button" data-step="1" aria-label="Increase quantity">+</button>
+            </div>
+          </div>
+        )}
+        <div>
+          {product.inStock
+            ? <button class="btn btn-primary w-full sm:w-auto sm:min-w-64" type="submit">Add to Cart</button>
+            : <button class="btn btn-primary w-full sm:w-auto sm:min-w-64" type="button" disabled>Out of Stock</button>}
+          <p class="mt-3 text-ink-2" id="buy-status" role="status" aria-live="polite" hidden>
+            <span data-text></span> <a class="link text-ink" href="/cart/">View Cart</a>
+          </p>
+        </div>
+      </form>
+
+      {product.info.length > 0 && (
+        <div class="panel mt-8 divide-y divide-ink/10">
+          {product.info.map((section, index) => (
+            <details class="fold" open={index === 0}>
+              <summary><h2 class="text-base font-medium [font-stretch:100%]">{section.title}</h2></summary>
+              <div class="prose prose-sm px-6 pb-6" set:html={section.html} />
+            </details>
+          ))}
+        </div>
+      )}
+
+      <div class="mt-8">
+        <Share url={url} title={product.name} image={leadUrl} networks={["facebook", "pinterest", "whatsapp", "x"]} />
+      </div>
+    </div>
+  </section>
+</Base>
+
+<script>
+  import "../../scripts/product.js";
+</script>

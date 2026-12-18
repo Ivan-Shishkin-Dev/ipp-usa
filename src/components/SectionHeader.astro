@@ -1,0 +1,20 @@
+---
+// Every section opens the same way: heading on the left half, intro on the right.
+interface Props {
+  label?: string;
+  title: string;
+  subtitle?: string;
+  intro?: string;
+  /** Use h1 when this is the page's main heading */
+  level?: "h1" | "h2";
+}
+const { label, title, subtitle, intro, level: Heading = "h2" } = Astro.props;
+---
+<div class="grid gap-6 border-b border-ink/15 pb-8 lg:grid-cols-2 lg:items-end">
+  <div>
+    {label && <p class="mb-3 text-ink-3">{label}</p>}
+    <Heading class="max-w-[18ch] text-section">{title}</Heading>
+    {subtitle && <p class="mt-3 text-xl font-medium text-ink-2">{subtitle}</p>}
+  </div>
+  {intro && <p class="max-w-[52ch] text-lg text-ink-2">{intro}</p>}
+</div>

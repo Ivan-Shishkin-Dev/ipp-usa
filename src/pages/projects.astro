@@ -1,0 +1,80 @@
+---
+import { getImage, Image } from "astro:assets";
+import lead from "../assets/site/projects-hero.png";
+import SectionHeader from "../components/SectionHeader.astro";
+import { projects } from "../data/projects";
+import Base from "../layouts/Base.astro";
+
+// The large copy of each photo, opened when a visitor selects it.
+const full = await Promise.all(projects.map(item => getImage({ src: item.image, width: Math.min(item.image.width, 1800), quality: 82 })));
+---
+<Base title="Projects | Industrial Products Plus"
+  description="With over 22 years of experience, Industrial Products Plus has serviced more than 3,000 customers across government, commercial warehousing, retail and education.">
+  <section class="on-navy bg-navy text-frost">
+    <div class="wrap grid items-center gap-x-6 gap-y-10 py-12 lg:grid-cols-2 lg:py-16">
+      <div class="lg:mr-12">
+        <h1 class="text-hero">Projects</h1>
+        <p class="mt-8 border-t border-frost/20 pt-6 text-lg text-frost-2">With over 22 years of experience, we have serviced more than 3,000 customers across various sectors, including government, commercial warehousing, retail, education, and individual end users. Our dedication to quality and customer satisfaction has made us a trusted partner in providing reliable industrial products. Let us help you meet your needs and achieve your goals.</p>
+      </div>
+      <Image class="mx-auto h-auto max-h-[420px] w-auto" src={lead} alt="Wire mesh security cage inside a building"
+        widths={[480, 720, 1000]} sizes="(min-width: 1024px) 45vw, 90vw" quality={82} loading="eager" fetchpriority="high" />
+    </div>
+  </section>
+
+  <section class="wrap py-20 lg:py-24">
+    <SectionHeader title="Our work" intro="Select a photo to see it larger." />
+    <ul id="gallery" class="mt-6 grid gap-4 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3">
+      {projects.map((item, index) => (
+        <li>
+          <button class="panel block w-full cursor-zoom-in transition-colors hover:border-ink/40" type="button" data-photo={index} data-full={full[index].src} aria-label={`View larger: ${item.alt}`}>
+            <Image class="aspect-[3/2] w-full object-cover" src={item.image} alt={item.alt}
+              widths={[480, 720, 960]} sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw" quality={80} loading={index < 3 ? "eager" : "lazy"} />
+          </button>
+        </li>
+      ))}
+    </ul>
+  </section>
+
+  <dialog id="viewer" class="m-0 h-dvh max-h-none w-screen max-w-none bg-navy-deep/95 p-0 text-frost backdrop:bg-navy-deep" aria-label="Project photo">
+    <div class="on-navy flex h-full flex-col">
+      <div class="flex min-h-16 items-center justify-between gap-4 px-4 sm:px-6">
+        <p class="text-sm text-frost-2 tabular-nums" id="viewer-count" aria-live="polite"></p>
+        <button class="btn btn-sm btn-secondary" type="button" id="viewer-close">Close</button>
+      </div>
+      <div class="relative min-h-0 flex-1 px-4 pb-4 sm:px-16 sm:pb-6">
+        <img class="size-full object-contain" id="viewer-image" src="" alt="" />
+        <button class="absolute top-1/2 left-2 flex size-12 -translate-y-1/2 cursor-pointer items-center justify-center rounded-lg border border-frost/25 bg-navy-up transition-colors hover:border-frost/50" type="button" id="viewer-prev" aria-label="Previous photo">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7" /></svg>
+        </button>
+        <button class="absolute top-1/2 right-2 flex size-12 -translate-y-1/2 cursor-pointer items-center justify-center rounded-lg border border-frost/25 bg-navy-up transition-colors hover:border-frost/50" type="button" id="viewer-next" aria-label="Next photo">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg>
+        </button>
+      </div>
+    </div>
+  </dialog>
+</Base>
+
+<script>
+  const viewer = document.querySelector<HTMLDialogElement>("#viewer")!;
+  const image = document.querySelector<HTMLImageElement>("#viewer-image")!;
+  const counter = document.querySelector("#viewer-count")!;
+  const photos = [...document.querySelectorAll<HTMLButtonElement>("#gallery [data-photo]")];
+  let at = 0;
+
+  function show(index: number) {
+    at = (index + photos.length) % photos.length;
+    image.src = photos[at].dataset.full!;
+    image.alt = photos[at].querySelector("img")!.alt;
+    counter.textContent = `Photo ${at + 1} of ${photos.length}`;
+  }
+  photos.forEach((photo, index) => photo.addEventListener("click", () => { show(index); viewer.showModal(); }));
+  document.querySelector("#viewer-close")!.addEventListener("click", () => viewer.close());
+  document.querySelector("#viewer-prev")!.addEventListener("click", () => show(at - 1));
+  document.querySelector("#viewer-next")!.addEventListener("click", () => show(at + 1));
+  viewer.addEventListener("keydown", event => {
+    if (event.key === "ArrowLeft") show(at - 1);
+    if (event.key === "ArrowRight") show(at + 1);
+  });
+  // Put the keyboard back on the photo that was opened.
+  viewer.addEventListener("close", () => photos[at].focus());
+</script>

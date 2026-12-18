@@ -1,0 +1,40 @@
+---
+import PageHero from "../../components/PageHero.astro";
+import PostCard from "../../components/PostCard.astro";
+import { getPosts } from "../../data/blog";
+import Base from "../../layouts/Base.astro";
+
+const posts = await getPosts();
+---
+<Base title="Blog | Industrial Products Plus" description="Material handling and warehouse efficiency articles from Industrial Products Plus.">
+  <PageHero title="All Posts" label="Blog">
+    <form id="post-search" class="lg:justify-self-end" role="search">
+      <label class="block w-full text-frost-2 lg:w-96">Search
+        <input class="field border-frost/30" type="search" name="q" autocomplete="off" />
+      </label>
+    </form>
+  </PageHero>
+  <section class="wrap py-12 lg:py-16">
+    <ul id="posts" class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+      {posts.map(post => <PostCard post={post} />)}
+    </ul>
+    <p class="panel px-6 py-12 text-center text-ink-2" id="no-posts" role="status" hidden>No posts match your search.</p>
+  </section>
+</Base>
+
+<script>
+  const form = document.querySelector<HTMLFormElement>("#post-search")!;
+  const posts = [...document.querySelectorAll<HTMLElement>("#posts .post")];
+  const none = document.querySelector<HTMLElement>("#no-posts")!;
+  function search() {
+    const words = form.q.value.toLowerCase().split(/\s+/).filter(Boolean);
+    let shown = 0;
+    for (const post of posts) {
+      post.hidden = !words.every((word: string) => post.dataset.search!.includes(word));
+      if (!post.hidden) shown++;
+    }
+    none.hidden = shown > 0;
+  }
+  form.addEventListener("input", search);
+  form.addEventListener("submit", event => { event.preventDefault(); search(); });
+</script>

@@ -1,0 +1,30 @@
+---
+// The navy band that opens every page except the home page.
+interface Props {
+  title: string;
+  label?: string;
+  intro?: string;
+  /** Links back up the site, such as Home, then All Products. The current page is added last. */
+  trail?: [href: string, text: string][];
+  current?: string;
+}
+const { title, label, intro, trail, current } = Astro.props;
+---
+<section class="on-navy bg-navy text-frost">
+  <div class="wrap">
+    {trail && (
+      <nav class="flex min-h-14 flex-wrap items-center gap-x-3 gap-y-1 border-b border-frost/20 py-2 text-sm text-frost-2" aria-label="Breadcrumb">
+        {trail.map(([href, text]) => <Fragment><a class="link" href={href}>{text}</a><span aria-hidden="true">/</span></Fragment>)}
+        <span class="text-frost" aria-current="page">{current ?? title}</span>
+      </nav>
+    )}
+    <div class="grid gap-6 py-12 lg:grid-cols-2 lg:items-end lg:py-16">
+      <div>
+        {label && <p class="mb-4 text-frost-2">{label}</p>}
+        <h1 class="text-hero">{title}</h1>
+      </div>
+      {intro && <p class="max-w-[52ch] text-lg text-frost-2">{intro}</p>}
+      <slot />
+    </div>
+  </div>
+</section>

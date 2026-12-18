@@ -1,0 +1,167 @@
+---
+import { getImage, Image } from "astro:assets";
+import hero from "../assets/site/hero.jpg";
+import design from "../assets/site/service-design.jpg";
+import installation from "../assets/site/service-installation.jpg";
+import management from "../assets/site/service-project-management.jpg";
+import turnkey from "../assets/site/service-turnkey.jpg";
+import conveyors from "../assets/site/solution-conveyors.jpeg";
+import curtainWalls from "../assets/site/solution-curtain-walls.jpg";
+import dockLevelers from "../assets/site/solution-dock-levelers.png";
+import lockers from "../assets/site/solution-lockers.jpg";
+import mezzanine from "../assets/site/solution-mezzanine.jpg";
+import offices from "../assets/site/solution-modular-offices.jpg";
+import palletRacks from "../assets/site/solution-pallet-racks.jpg";
+import shelving from "../assets/site/solution-shelving.jpg";
+import wirePartitions from "../assets/site/solution-wire-partitions.jpg";
+import SectionHeader from "../components/SectionHeader.astro";
+import { site } from "../data/site";
+import Base from "../layouts/Base.astro";
+
+const share = await getImage({ src: hero, width: 1200, height: 630, fit: "cover", format: "jpeg" });
+const shareImage = new URL(share.src, Astro.site).href;
+const business = [
+  {
+    "@context": "https://schema.org",
+    "@type": "LocalBusiness",
+    name: site.name,
+    url: new URL("/", Astro.site).href,
+    image: shareImage,
+    telephone: "+1-714-641-8100",
+    address: {
+      "@type": "PostalAddress",
+      streetAddress: "151 Kalmus Drive, Suite J-2",
+      addressLocality: "Costa Mesa",
+      addressRegion: "CA",
+      postalCode: "92626",
+      addressCountry: "US",
+    },
+  },
+  { "@context": "https://schema.org", "@type": "WebSite", name: site.name, url: new URL("/", Astro.site).href },
+];
+
+const services = [
+  {
+    name: "Turnkey Solution", image: turnkey, alt: "Warehouse aisle with pallet racks and wire shelving",
+    text: "INDUSTRIAL PRODUCTS PLUS (IPP) is a turnkey provider of handling solutions and systems integration, delivering efficient and cost-effective services for warehousing and distribution. We offer comprehensive solutions from design to full installation.",
+  },
+  {
+    name: "Design", image: design, alt: "Pallet stacker in an aisle between tall warehouse racks",
+    text: "We produce in-house AutoCAD and SolidWorks layouts and can use your own design specifications or we can develop a custom solution with our extensive system knowledge and material handling expertise.",
+  },
+  {
+    name: "Installation", image: installation, alt: "Machinery behind guard rails on a factory floor",
+    text: "We install all types of material handling equipment. As a systems integrator, we can complete the smallest installation to the largest and most complex applications that have been designed.  From start to finish, IPP provides a total installation solution.",
+  },
+  {
+    name: "Project Management", image: management, alt: "Two project managers in hard hats reviewing plans on site",
+    text: "Our Project Managers collaborate with customers to ensure projects meet specifications and are completed on time. Project management starts with job estimation and bid preparation, concluding when the customer is satisfied. Our experts excel in scheduling, control, and labor management.",
+  },
+];
+
+// Six of the nine open a brochure, as on the live site.
+const solutions = [
+  { name: "Mezzanine", image: mezzanine, doc: "mezzanine" },
+  { name: "Lockers", image: lockers, doc: "lockers" },
+  { name: "Industrial Curtain Walls", image: curtainWalls },
+  { name: "Pallet Racks", image: palletRacks, doc: "pallet-racks" },
+  { name: "Wire and Modular Offices", image: offices, doc: "wire-and-modular-offices" },
+  { name: "Dock Levelers", image: dockLevelers, contain: true },
+  { name: "Shelving and Catwalk Systems", image: shelving, doc: "shelving-and-catwalk-systems" },
+  { name: "Wire Partitions", image: wirePartitions, doc: "wire-partitions" },
+  { name: "Industrial Conveyors", image: conveyors },
+];
+
+const mission = [
+  "To be recognized as one of the most respected companies in the Material Handling Industry in providing innovative storage and integrated material handling solutions",
+  "To acknowledge that our customers are our highest priority",
+  "To establish a loyal customer base by exceeding our customer’s expectations and offering exceptional value",
+  "To create outstanding corporate value by empowering our employees with an entrepreneurial spirit and total commitment to success with integrity",
+];
+---
+<Base
+  image={shareImage}
+  data={business}
+  title="About | Industrial Products Plus"
+  description="Industrial Products Plus (IPP) is a turnkey provider of material handling solutions and systems integration in Costa Mesa, California, from design to full installation."
+>
+  <section class="on-navy relative isolate overflow-hidden bg-navy-deep text-frost">
+    <Image
+      class="absolute inset-0 -z-20 size-full object-cover object-[70%_50%]"
+      src={hero} alt="Tall wire mesh enclosure inside a white warehouse"
+      widths={[960, 1440, 1920, 2400]} sizes="100vw" quality={80} loading="eager" decoding="sync" fetchpriority="high"
+    />
+    <div class="absolute inset-0 -z-10 bg-navy-deep/75 lg:bg-transparent lg:bg-linear-to-r lg:from-navy-deep lg:from-25% lg:to-navy-deep/10 lg:to-80%"></div>
+    <div class="wrap grid gap-6 py-20 lg:min-h-[min(720px,calc(100svh-112px))] lg:grid-cols-2 lg:py-16">
+      <div class="flex flex-col justify-center gap-8">
+        <div>
+          <p class="text-frost">{site.name}</p>
+          <h1 class="mt-4 max-w-[13ch] text-hero">Seamless Systems. Smarter Warehousing.</h1>
+        </div>
+        <div class="flex flex-wrap gap-3 border-t border-frost/30 pt-8 lg:mr-12">
+          <a class="btn btn-primary" href="/shop/">Shop Now</a>
+          <a class="btn btn-secondary tabular-nums" href={site.phoneHref}>Call Us {site.phone}</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="services" class="wrap py-20 lg:py-24">
+    <SectionHeader title="Our Services" />
+    <div class="mt-6 grid gap-6 sm:grid-cols-2 xl:grid-cols-4">
+      {services.map(service => (
+        <article class="panel flex flex-col">
+          <Image class="aspect-[11/10] w-full border-b border-ink/10 object-cover" src={service.image} alt={service.alt}
+            widths={[400, 640, 900]} sizes="(min-width: 1280px) 25vw, (min-width: 640px) 50vw, 100vw" quality={80} />
+          <div class="p-6">
+            <h3 class="text-xl">{service.name}</h3>
+            <p class="mt-3 text-ink-2">{service.text}</p>
+          </div>
+        </article>
+      ))}
+    </div>
+  </section>
+
+  <section id="solutions" class="bg-white">
+    <div class="wrap py-20 lg:py-24">
+      <SectionHeader title="Material Handling Solutions"
+        intro="Explore our wide range of industrial equipment solutions designed to enhance productivity and efficiency in your operations. From pallet racks, shelving, and catwalk systems to mezzanine, we offer top-quality products to meet your needs." />
+      <ul class="mt-6 grid grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-3">
+        {solutions.map(item => (
+          <li class="panel group relative flex flex-col bg-page transition-colors hover:border-ink/30">
+            <Image class:list={["aspect-[5/4] w-full border-b border-ink/10", item.contain ? "bg-white object-contain p-4" : "object-cover"]}
+              src={item.image} alt="" widths={[320, 480, 720, 960]} sizes="(min-width: 1024px) 33vw, 50vw" quality={80} />
+            <div class="flex flex-1 flex-col justify-center gap-1 px-4 py-4 sm:px-6">
+              <h3 class="text-lg sm:text-xl">
+                {item.doc
+                  ? <a class="after:absolute after:inset-0 group-hover:underline group-hover:decoration-1 group-hover:underline-offset-4" href={`/docs/${item.doc}.pdf`}>{item.name}</a>
+                  : item.name}
+              </h3>
+              {item.doc && (
+                <span class="flex items-center gap-2 text-sm text-ink-3">
+                  Brochure (PDF)
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M7 10l5 5 5-5M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /></svg>
+                </span>
+              )}
+            </div>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+
+  <section id="about" class="on-navy bg-navy text-frost">
+    <div class="wrap grid gap-x-6 gap-y-14 py-20 lg:grid-cols-2 lg:py-24">
+      <div class="lg:mr-12">
+        <h2 class="text-section">Who We Are</h2>
+        <p class="mt-6 border-t border-frost/20 pt-6 text-lg text-frost-2">INDUSTRIAL PRODUCTS PLUS (IPP) is committed to achieving excellence an imperfect world by offering top-quality products and responsive service. Our project management and installation teams utilize advanced equipment and expertise to ensure the highest standards in installations. IPP offers a comprehensive range of material handling products, alongside in-house installation, permitting and contracted electrical and sprinkler installations tailored to meet our customers' specific storage needs. Based in Costa Mesa, California, IPP has established a network of support companies and nationwide to ensure consistent service and broaden project capabilities. IPP goes beyond mere promises; we exactly what our customers desire!</p>
+      </div>
+      <div>
+        <h2 class="text-section">Our Mission</h2>
+        <ul class="mt-6 divide-y divide-frost/20 border-y border-frost/20 text-lg">
+          {mission.map(line => <li class="py-4">{line}</li>)}
+        </ul>
+      </div>
+    </div>
+  </section>
+</Base>

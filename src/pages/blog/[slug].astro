@@ -1,0 +1,101 @@
+---
+import { getImage, Image } from "astro:assets";
+import { render } from "astro:content";
+import PostCard from "../../components/PostCard.astro";
+import SectionHeader from "../../components/SectionHeader.astro";
+import Share from "../../components/Share.astro";
+import { getPosts, isoDate, shortDate } from "../../data/blog";
+import { site } from "../../data/site";
+import Base from "../../layouts/Base.astro";
+
+export async function getStaticPaths() {
+  const posts = await getPosts();
+  return posts.map(post => ({ params: { slug: post.id }, props: { post, recent: posts.filter(other => other.id !== post.id).slice(0, 3) } }));
+}
+
+const { post, recent } = Astro.props;
+const { title, description, date, author, minutes, image } = post.data;
+const { Content } = await render(post);
+const url = new URL(`/blog/${post.id}/`, Astro.site).href;
+const cover = new URL((await getImage({ src: image, width: Math.min(image.width, 1200), format: "jpeg" })).src, Astro.site).href;
+const organization = { "@type": "Organization", name: site.name, url: new URL("/", Astro.site).href };
+const data = [
+  {
+    "@context": "https://schema.org",
+    "@type": "BlogPosting",
+    headline: title,
+    description,
+    datePublished: date.toISOString(),
+    mainEntityOfPage: url,
+    image: cover,
+    author: { "@type": "Person", name: author },
+    publisher: organization,
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: "Home", item: new URL("/", Astro.site).href },
+      { "@type": "ListItem", position: 2, name: "Blog", item: new URL("/blog/", Astro.site).href },
+      { "@type": "ListItem", position: 3, name: title, item: url },
+    ],
+  },
+];
+---
+<Base title={`${title} | Industrial Products Plus`} description={description.slice(0, 300)} type="article" image={cover} data={data}>
+  <article>
+    <header class="on-navy bg-navy text-frost">
+      <div class="wrap">
+        <p class="flex min-h-14 items-center border-b border-frost/20 text-sm"><a class="link text-frost-2" href="/blog/">All Posts</a></p>
+        <div class="grid items-center gap-6 py-12 lg:grid-cols-2 lg:py-16">
+          <div class="lg:mr-12">
+            <h1 class="text-section">{title}</h1>
+            <p class="mt-8 border-t border-frost/20 pt-6 text-frost-2">
+              {author} · <time datetime={isoDate(date)}>{shortDate(date)}</time> · {minutes} min read
+            </p>
+          </div>
+          <Image class="aspect-[4/3] w-full rounded-2xl border border-frost/20 object-cover" src={image} alt=""
+            widths={[480, 820, Math.min(image.width, 1200)]} quality={82} sizes="(min-width: 1024px) 50vw, 100vw" loading="eager" decoding="sync" fetchpriority="high" />
+        </div>
+      </div>
+    </header>
+    <div class="wrap grid items-start gap-6 py-12 lg:grid-cols-12 lg:py-16">
+      <div class="panel lg:col-span-8">
+        <div class="prose p-6 sm:p-8 lg:p-12"><Content /></div>
+        <div class="border-t border-ink/10 px-6 py-5 sm:px-8 lg:px-12">
+          <Share url={url} title={title} networks={["facebook", "x", "linkedin"]} tools />
+        </div>
+      </div>
+      <aside class="panel lg:sticky lg:top-24 lg:col-span-4">
+        <h2 class="border-b border-ink/10 px-6 py-5 text-xl">{site.name}</h2>
+        <p class="px-6 py-5 text-ink-2">Explore our wide range of industrial equipment solutions designed to enhance productivity and efficiency in your operations.</p>
+        <div class="px-6 pb-6"><a class="btn btn-primary w-full" href="/shop/">Shop Now</a></div>
+        <a class="panel-action border-t border-ink/10 tabular-nums" href={site.phoneHref}>Call Us {site.phone}</a>
+      </aside>
+    </div>
+  </article>
+
+  <section class="bg-white">
+    <div class="wrap py-20 lg:py-24">
+      <SectionHeader title="Recent Posts" />
+      <ul class="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        {recent.map(other => <PostCard post={other} heading="h3" compact />)}
+      </ul>
+      <a class="btn mt-8 bg-navy text-frost hover:bg-navy-up" href="/blog/">See All</a>
+    </div>
+  </section>
+</Base>
+
+<script>
+  const note = document.querySelector("[data-copied]");
+  document.querySelector<HTMLElement>("[data-copy]")?.addEventListener("click", async event => {
+    const link = (event.currentTarget as HTMLElement).dataset.copy!;
+    try {
+      await navigator.clipboard.writeText(link);
+      note!.textContent = "Link copied";
+    } catch {
+      note!.textContent = link;
+    }
+  });
+  document.querySelector("[data-print]")?.addEventListener("click", () => print());
+</script>

@@ -1,0 +1,36 @@
+---
+import { Image } from "astro:assets";
+import { money, optionMap, photo, productPath, type Product } from "../data/catalog";
+
+interface Props {
+  product: Product;
+  /** Position in the shop's own order */
+  index: number;
+}
+const { product, index } = Astro.props;
+const [first, second] = product.media;
+// Catalog shots sit on white. Site photos fill the frame.
+const fit = product.brand ? "object-contain p-5" : "object-cover";
+const sizes = "(min-width: 1280px) 22vw, (min-width: 640px) 33vw, 50vw";
+---
+<li
+  class="card panel group relative flex flex-col transition-colors hover:border-ink/30"
+  data-index={index} data-name={product.name} data-price={product.price} data-options={JSON.stringify(optionMap(product))}
+>
+  <div class="relative aspect-square border-b border-ink/10 bg-white">
+    <Image class:list={["absolute inset-0 size-full", fit, second && "transition-opacity duration-300 group-hover:opacity-0"]}
+      src={photo(first.file)} alt="" widths={[240, 480, 720]} sizes={sizes} quality={82} />
+    {second && (
+      <Image class:list={["absolute inset-0 size-full opacity-0 transition-opacity duration-300 group-hover:opacity-100", fit]}
+        src={photo(second.file)} alt="" widths={[240, 480, 720]} sizes={sizes} quality={82} loading="lazy" />
+    )}
+    {product.ribbon && <span class="absolute top-3 left-3 rounded-md bg-blue px-2.5 py-1 text-sm font-medium text-white">{product.ribbon}</span>}
+  </div>
+  <div class="flex flex-1 flex-col p-5">
+    {/* The name link covers the whole card. */}
+    <h3 class="text-lg leading-6"><a class="after:absolute after:inset-0 group-hover:underline group-hover:decoration-1 group-hover:underline-offset-4" href={productPath(product.slug)}>{product.name}</a></h3>
+    <p class="mt-auto pt-4 tabular-nums">
+      {product.inStock ? <span class="font-medium">{money(product.price)}</span> : <span class="text-ink-3">Out of stock</span>}
+    </p>
+  </div>
+</li>
