@@ -155,8 +155,11 @@ function shelving(c) {
   };
 }
 
+// The landing at the top of the stairs is this many feet square, for a 3 ft wide flight.
+const LANDING = 3.5;
+
 // The mezzanine in the brochure: light gray steel on square columns with knee braces,
-// two-rail handrail, a straight staircase with handrails, and a yellow pallet gate.
+// two-rail handrail, a yellow pallet gate, and stairs that climb beside the deck to a landing.
 function mezzanine(c) {
   const { length, width, height } = c;
   const stairs = stairPoint(c);
@@ -201,7 +204,7 @@ function mezzanine(c) {
     return box(part, x0, y0, z0, x1, y1, z1);
   };
 
-  // Handrail on every edge, left open where the stairs arrive and where the gate stands.
+  // Handrail on every edge, left open where the landing joins and where the gate stands.
   for (const side of Object.keys(sides)) {
     const openings = [stairs.side === side && [stairs.along, 1.5], gate?.side === side && [gate.along, 3]].filter(Boolean).sort((a, b) => a[0] - b[0]);
     const runs = [];
@@ -215,11 +218,11 @@ function mezzanine(c) {
       if (s1 - s0 < 0.3) continue;
       pieces.push(place("rail", side, s0, s1, -0.16, -0.04, height + 3.38, height + 3.5));
       pieces.push(place("rail", side, s0, s1, -0.15, -0.05, height + 1.7, height + 1.8));
-      pieces.push(place("rail", side, s0, s1, -0.12, -0.08, height, height + 0.33));
+      pieces.push(place("kick", side, s0, s1, -0.12, -0.08, height, height + 0.33));
       const posts = Math.ceil((s1 - s0) / 6);
       for (let k = 0; k <= posts; k++) {
         const s = within(s0 + (k * (s1 - s0)) / posts, s0 + 0.06, s1 - 0.06);
-        pieces.push(place("rail", side, s - 0.06, s + 0.06, -0.16, -0.04, height, height + 3.38));
+        pieces.push(place("rail-post", side, s - 0.06, s + 0.06, -0.16, -0.04, height, height + 3.38));
       }
     }
   }
@@ -236,46 +239,70 @@ function mezzanine(c) {
     }
   }
 
-  // The stairs run straight out from the deck: treads with closed risers between two stringers.
+  // The stairs: a small landing outside the deck edge on its own legs, and a straight flight
+  // of open treads running down beside the deck from one end of it.
   const { steps, riser, tread, run } = stairSteps(c);
-  const s = stairs.along;
+  const { side, along: mid, down } = stairs;
   const point = (along, out, y) => {
-    const [x, z] = sides[stairs.side].at(along, out);
+    const [x, z] = sides[side].at(along, out);
     return [x, y, z];
   };
-  const alongEdge = stairs.side === "front" || stairs.side === "back";
-  const section = (across, deepness) => (alongEdge ? [across, deepness] : [deepness, across]);
-  for (let k = 1; k < steps; k++) {
-    const y = k * riser;
-    const out = run - k * tread;
-    pieces.push(place("tread", stairs.side, s - 1.5, s + 1.5, out, out + tread, y - 0.1, y));
-    pieces.push(place("riser", stairs.side, s - 1.5, s + 1.5, out + tread - 0.03, out + tread, y - riser, y - 0.1));
+  const put = (part, s0, s1, out0, out1, y0, y1) => place(part, side, s0, s1, out0, out1, y0, y1);
+  const reach = LANDING; // how far the landing and the flight stand out from the deck edge
+  const head = mid + down * (LANDING / 2); // the landing edge the flight leaves from
+  const tail = mid - down * (LANDING / 2);
+  pieces.push(put("landing", mid - LANDING / 2, mid + LANDING / 2, 0, reach, top, height));
+  pieces.push(put("frame", mid - LANDING / 2, mid + LANDING / 2, reach - 0.15, reach, top - 0.6, top));
+  pieces.push(put("frame", tail, tail + down * 0.15, 0, reach - 0.15, top - 0.6, top));
+  pieces.push(put("frame", head, head - down * 0.15, 0, reach - 0.15, top - 0.6, top));
+  for (const corner of [tail + down * 0.12, head - down * 0.12]) {
+    pieces.push(put("leg", corner - 0.12, corner + 0.12, reach - 0.24, reach, 0.05, top - 0.6));
+    pieces.push(put("plate", corner - 0.3, corner + 0.3, reach - 0.42, reach + 0.18, 0, 0.05));
   }
-  const foot = run + 0.2;
-  const nosing = out => height - (out * riser) / tread;
-  const railTop = out => riser + 3.1 + (1 - out / foot) * (height + 3.44 - riser - 3.1);
-  for (const edge of [-1.56, 1.56]) {
-    pieces.push(bar("stringer", point(s + edge, run + 0.35, 0.12), point(s + edge, 0, height - 0.45), section(0.12, 0.85)));
-    pieces.push(bar("stair-rail", point(s + edge, foot, railTop(foot)), point(s + edge, 0, railTop(0)), 0.12));
-    pieces.push(bar("stair-rail", point(s + edge, foot, railTop(foot) - 1.65), point(s + edge, 0, railTop(0) - 1.65), 0.1));
+  // Rail on the two open sides of the landing: the outer edge and the end away from the flight.
+  for (const y of [height + 3.38, height + 1.7]) {
+    pieces.push(put("stair-rail", mid - LANDING / 2, mid + LANDING / 2, reach - 0.11, reach - 0.01, y, y + 0.11));
+    pieces.push(put("stair-rail", tail, tail + down * 0.1, 0, reach, y, y + 0.11));
+  }
+  pieces.push(put("kick", mid - LANDING / 2, mid + LANDING / 2, reach - 0.08, reach - 0.04, height, height + 0.33));
+  pieces.push(put("kick", tail + down * 0.04, tail + down * 0.08, 0, reach, height, height + 0.33));
+  for (const [at, out] of [[tail + down * 0.06, reach - 0.06], [head - down * 0.06, reach - 0.06], [tail + down * 0.06, 0.06]]) {
+    pieces.push(put("rail-post", at - 0.06, at + 0.06, out - 0.06, out + 0.06, height, height + 3.38));
+  }
+
+  const inner = 0.25;
+  const outer = reach - 0.25;
+  for (let k = 1; k < steps; k++) {
+    const from = head + down * (steps - 1 - k) * tread;
+    pieces.push(put("tread", from, from + down * tread, inner, outer, k * riser - 0.12, k * riser));
+  }
+  // Stringers and handrails follow the slope. A stringer is a thin plate standing on edge.
+  const alongRow = side === "front" || side === "back";
+  const plate = alongRow ? [0.85, 0.1] : [0.1, 0.85];
+  const foot = head + down * (run + 0.25);
+  const railAt = t => riser + 3 + (1 - t) * (height + 3.44 - riser - 3); // t is 0 at the landing, 1 at the floor
+  for (const out of [inner - 0.05, outer + 0.05]) {
+    pieces.push(bar("stringer", point(foot, out, 0.3), point(head, out, height - 0.45), plate));
+    pieces.push(bar("stair-rail", point(foot, out, railAt(1)), point(head, out, railAt(0)), 0.11));
+    pieces.push(bar("stair-rail", point(foot, out, railAt(1) - 1.65), point(head, out, railAt(0) - 1.65), 0.09));
     const posts = Math.max(2, Math.ceil(run / 4));
     for (let k = 0; k <= posts; k++) {
-      const out = foot - (k * foot) / posts;
-      pieces.push(place("stair-rail", stairs.side, s + edge - 0.05, s + edge + 0.05, out - 0.05, out + 0.05, Math.max(0, nosing(out) - 0.6), railTop(out)));
+      const t = k / posts;
+      const at = head + (foot - head) * t;
+      const base = Math.max(0, height * (1 - t) - 0.5);
+      pieces.push(put("rail-post", at - 0.05, at + 0.05, out - 0.05, out + 0.05, base, railAt(t)));
     }
   }
 
   // The length is marked along the front, beyond the foot of the stairs when they are there.
   // The width and height are marked on the left, or on the right when the stairs take the left.
   const g = gap(length, width, height);
-  const z = width + g + (stairs.side === "front" ? run + 0.35 : 0);
+  const z = width + g + (stairs.side === "front" ? LANDING + 0.5 : 0);
   const left = stairs.side !== "left";
   const x = left ? -g : length + g;
   const outward = [left ? -1 : 1, 0, 0];
-  let stand = length * 0.72;
-  if (stairs.side === "front" && Math.abs(stand - s) < 4) stand = s + (s > length / 2 ? -4.5 : 4.5);
   return {
-    pieces: [...pieces, ...person(stand, width + g + 3.5)],
+    pieces: [...pieces, ...person(length * 0.72, z + 3.5)],
     dimensions: [
       { from: [0, 0, z], to: [length, 0, z], out: [0, 0, 1], text: `${length} ft` },
       { from: [x, 0, 0], to: [x, 0, width], out: outward, text: `${width} ft` },

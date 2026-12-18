@@ -20,11 +20,13 @@ const LOOK = {
   pallet: ["#b98f5a", 0.9, 0], load: ["#d6c3a1", 0.85, 0],
   // Shelving: gray steel.
   post: ["#76828f", 0.5, 0.3], strap: ["#65717e", 0.5, 0.3], shelf: ["#a9b3bd", 0.5, 0.3], panel: ["#8b96a2", 0.55, 0.25],
-  // Mezzanine: light gray structure, galvanized rail, yellow pallet gate.
+  // Mezzanine: light gray structure with safety-yellow rails, deck edge and pallet gate.
   deck: ["#b9bfc6", 0.9, 0], frame: ["#aeb5bd", 0.6, 0.15], joist: ["#9da5ae", 0.6, 0.15],
   leg: ["#aeb5bd", 0.6, 0.15], knee: ["#a3abb4", 0.6, 0.15], plate: ["#8f98a2", 0.6, 0.15],
-  rail: ["#98a2ad", 0.45, 0.3], gate: ["#f2c100", 0.5, 0.1],
-  tread: ["#c2c8ce", 0.75, 0.05], riser: ["#a9b0b8", 0.75, 0.05], stringer: ["#aeb5bd", 0.6, 0.15], "stair-rail": ["#cdd2d7", 0.45, 0.25],
+  rail: ["#f2c100", 0.5, 0.1], gate: ["#f2c100", 0.5, 0.1],
+  // Stairs: gray stringers, open treads and landing, with safety-yellow handrails.
+  tread: ["#b4bbc2", 0.75, 0.05], landing: ["#b9bfc6", 0.9, 0], stringer: ["#aeb5bd", 0.6, 0.15],
+  "stair-rail": ["#f2c100", 0.5, 0.1], kick: ["#f2c100", 0.5, 0.1], "rail-post": ["#aeb5bd", 0.5, 0.25],
 };
 const SEE_THROUGH = { wire: 0.16 };
 

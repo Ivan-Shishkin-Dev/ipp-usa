@@ -26,11 +26,15 @@ export const rackLength = c => c.bays * c.beam + (c.bays + 1) * 0.25;
 const SIDES = { front: "Front", back: "Back", left: "Left", right: "Right" };
 const sideSpan = (c, side) => (side === "left" || side === "right" ? c.width : c.length);
 
-/** Where the stairs meet the deck: which side, how far along it, and how long that side is. */
+/**
+ * Where the stair landing meets the deck: which side, how far along it, how long that side is,
+ * and which way the stairs run down beside the deck (1 is away from the left or back corner).
+ * They run toward the end with more room.
+ */
 export function stairPoint(c) {
   const span = sideSpan(c, c.stairSide);
-  const along = clamp(Math.round((span * c.stairAt) / 50) / 2, 2.5, span - 2.5);
-  return { side: c.stairSide, along, span };
+  const along = clamp(Math.round((span * c.stairAt) / 50) / 2, 2, span - 2);
+  return { side: c.stairSide, along, span, down: along <= span / 2 ? 1 : -1 };
 }
 
 /** Steps are 7.5 in high or a little less, and 10 in deep. */
@@ -113,15 +117,15 @@ export const products = {
 
   mezzanine: {
     name: "Mezzanine",
-    blurb: "A steel platform with decking, handrail, stairs and a pallet gate.",
+    blurb: "A steel platform with decking, handrail, stairs to a landing and a pallet gate.",
     brochure: "/docs/mezzanine.pdf",
-    defaults: { height: 10, width: 20, length: 30, stairSide: "right", stairAt: 50, gate: true },
+    defaults: { height: 10, width: 20, length: 30, stairSide: "right", stairAt: 0, gate: true },
     fields: [
       { key: "height", group: "Platform", label: "Height", hint: "Floor to deck", type: "range", min: 8, max: 16, step: 1, ends: ["8 ft", "16 ft"], show: c => `${c.height} ft` },
       { key: "width", group: "Platform", label: "Width", type: "range", min: 10, max: 60, step: 1, ends: ["10 ft", "60 ft"], show: c => `${c.width} ft` },
       { key: "length", group: "Platform", label: "Length", type: "range", min: 10, max: 100, step: 1, ends: ["10 ft", "100 ft"], show: c => `${c.length} ft` },
       { key: "stairSide", group: "Stairs", label: "Stairs side", type: "choice", options: Object.entries(SIDES).map(([value, label]) => ({ value, label })) },
-      { key: "stairAt", group: "Stairs", label: "Stairs position", type: "range", min: 0, max: 100, step: 5,
+      { key: "stairAt", group: "Stairs", label: "Landing position", type: "range", min: 0, max: 100, step: 5,
         show(c) {
           const { side, along } = stairPoint(c);
           return `${feet(along)} from the ${side === "left" || side === "right" ? "back" : "left"} corner`;
@@ -137,7 +141,7 @@ export const products = {
         part("Platform", `Steel frame and decking on ${across * deep} columns`, c.width * c.length,
           p.perSquareFoot + p.tallPerSquareFoot * Math.max(0, c.height - 10), "sq ft"),
         part("Handrail", "42 in high, two rails, around the open edges", 2 * (c.width + c.length) - 3 - (c.gate ? 6 : 0), p.railPerFoot, "ft"),
-        part("Stairs", `${stairSteps(c).steps} steps to a ${c.height} ft deck, 36 in wide, handrails on both sides`, 1, p.stairs.base + p.stairs.perFoot * c.height),
+        part("Stairs", `${stairSteps(c).steps} steps beside the deck to a landing at ${c.height} ft, 36 in wide, handrails on both sides`, 1, p.stairs.base + p.stairs.perFoot * c.height),
         c.gate && part("Pallet gate", "6 ft wide safety gate on the deck edge", 1, p.gate),
       ];
     },

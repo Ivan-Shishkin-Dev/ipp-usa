@@ -105,7 +105,7 @@ test("a mezzanine is priced by its floor area, rail, stairs and gate", () => {
   assert.equal(line(q, "Handrail").qty, 91);
   assert.equal(line(q, "Stairs").qty, 1);
   assert.equal(line(q, "Stairs").price, 540000);
-  assert.match(line(q, "Stairs").detail, /^16 steps to a 10 ft deck/);
+  assert.match(line(q, "Stairs").detail, /^16 steps beside the deck to a landing at 10 ft/);
   assert.equal(line(q, "Pallet gate").qty, 1);
   assert.equal(q.size, "30 ft long × 20 ft wide × 10 ft high");
   const tall = quote("mezzanine", { height: 14, width: 20, length: 30 });
@@ -123,13 +123,14 @@ test("leaving out the pallet gate closes the rail and drops the line", () => {
 test("mezzanine sizes are clamped", () => {
   const m = normalize("mezzanine", { height: 2, width: 500, length: 3, stairSide: "roof", stairAt: 180 });
   assert.deepEqual(m, { height: 8, width: 60, length: 10, stairSide: "right", stairAt: 100, gate: true });
+  assert.equal(normalize("mezzanine", null).stairAt, 0);
 });
 
-test("the stairs stay at least 2.5 ft from a corner", () => {
-  assert.deepEqual(stairPoint({ width: 20, length: 30, stairSide: "front", stairAt: 50 }), { side: "front", along: 15, span: 30 });
-  assert.equal(stairPoint({ width: 20, length: 30, stairSide: "back", stairAt: 0 }).along, 2.5);
-  assert.equal(stairPoint({ width: 20, length: 30, stairSide: "back", stairAt: 100 }).along, 27.5);
-  assert.deepEqual(stairPoint({ width: 20, length: 30, stairSide: "left", stairAt: 100 }), { side: "left", along: 17.5, span: 20 });
+test("the landing stays on its side of the deck and the stairs run toward the roomier end", () => {
+  assert.deepEqual(stairPoint({ width: 20, length: 30, stairSide: "front", stairAt: 50 }), { side: "front", along: 15, span: 30, down: 1 });
+  assert.deepEqual(stairPoint({ width: 20, length: 30, stairSide: "back", stairAt: 0 }), { side: "back", along: 2, span: 30, down: 1 });
+  assert.deepEqual(stairPoint({ width: 20, length: 30, stairSide: "back", stairAt: 100 }), { side: "back", along: 28, span: 30, down: -1 });
+  assert.deepEqual(stairPoint({ width: 20, length: 30, stairSide: "left", stairAt: 100 }), { side: "left", along: 18, span: 20, down: -1 });
 });
 
 test("steps are never higher than 7.5 in", () => {
@@ -216,13 +217,14 @@ test("the shelving model swaps braces for panels", () => {
   assert.equal(Math.round(box.max[0] - box.min[0]), 6);
 });
 
-test("the mezzanine model has a deck, stairs with a tread per step, and a gap in the rail for them", () => {
+test("the mezzanine model has a deck, a landing, and open stairs beside the deck", () => {
   const settings = { height: 10, width: 20, length: 30, stairSide: "front", stairAt: 50, gate: true };
   const list = members("mezzanine", settings);
   assert.equal(count(list, "deck"), 1);
+  assert.equal(count(list, "landing"), 1);
   assert.equal(count(list, "stringer"), 2);
   assert.equal(count(list, "tread"), 15);
-  assert.equal(count(list, "riser"), 15);
+  assert.equal(count(list, "riser"), 0);
   assert.ok(count(list, "stair-rail") >= 8);
   assert.ok(count(list, "gate") >= 4);
   assert.ok(count(list, "leg") >= 4);
@@ -232,13 +234,26 @@ test("the mezzanine model has a deck, stairs with a tread per step, and a gap in
   assert.equal(deck.max[1], 10);
   assert.equal(deck.max[0] - deck.min[0], 30);
   assert.equal(deck.max[2] - deck.min[2], 20);
-  // No deck rail runs through the 3 ft stair opening at the middle of the front edge.
+  // The landing sits outside the front edge at deck height, 3.5 ft square, at the middle.
+  const landing = list.find(member => member.part === "landing");
+  assert.deepEqual([landing.min[0], landing.max[0], landing.min[2], landing.max[2], landing.max[1]], [13.25, 16.75, 20, 23.5, 10]);
+  // No deck rail runs through the 3 ft opening onto the landing.
   const crossing = list.filter(member => member.part === "rail" && member.min[2] > 19 && member.min[0] < 14.9 && member.max[0] > 15.1);
   assert.equal(crossing.length, 0);
-  // The treads climb from the floor to one step below the deck.
+  // The treads climb from the floor to one step below the landing, beside the deck and not out from it.
   const treads = bounds(list.filter(member => member.part === "tread"));
   assert.ok(treads.max[1] < 10 && treads.max[1] > 9.3);
-  assert.ok(treads.max[2] > 20 + 11);
+  assert.ok(treads.min[2] >= 20 && treads.max[2] <= 23.5);
+  assert.equal(treads.min[0], 16.75);
+  assert.equal(Math.round((treads.max[0] - treads.min[0]) * 100), 1250);
+});
+
+test("the stairs turn to run toward the end of the side with more room", () => {
+  const treads = stairAt => bounds(members("mezzanine", { height: 10, width: 20, length: 30, stairSide: "right", stairAt }).filter(member => member.part === "tread"));
+  // From a landing at the back corner, down toward the front.
+  assert.ok(treads(0).min[2] > 3.7 && treads(0).max[2] < 20);
+  // From a landing at the front corner, down toward the back.
+  assert.ok(treads(100).max[2] < 16.3 && treads(100).min[2] > 0);
 });
 
 test("without the pallet gate the model has no gate", () => {
@@ -269,7 +284,7 @@ test("dimension lines stay clear of the stairs", () => {
   const lines = side => dimensions("mezzanine", { height: 10, width: 20, length: 30, stairSide: side });
   // Along the front, and beyond the foot of the stairs when they come down the front.
   assert.ok(lines("right")[0].from[2] > 20 && lines("right")[0].from[2] < 25);
-  assert.ok(lines("front")[0].from[2] > 20 + 12);
+  assert.ok(lines("front")[0].from[2] > 20 + 3.5);
   // On the left, or on the right when the stairs take the left.
   assert.ok(lines("right")[1].from[0] < 0);
   assert.ok(lines("left")[1].from[0] > 30);
