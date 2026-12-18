@@ -72,6 +72,13 @@ const solutions = [
   { name: "Industrial Conveyors", image: conveyors },
 ];
 
+// The three products the 3D creator covers, each opening the creator on its tab.
+const creator = [
+  { name: "Pallet rack", tab: "rack", image: palletRacks, alt: "Rows of pallet racks in a warehouse", text: "36, 42 or 48 in deep and 10 to 30 ft high, with Z or X bracing." },
+  { name: "Shelving", tab: "shelving", image: shelving, alt: "Steel shelving units in a row", text: "6 to 12 ft high, open with X braces or closed with solid panels." },
+  { name: "Mezzanine", tab: "mezzanine", image: mezzanine, alt: "Steel mezzanine with stairs and handrail", text: "Any size up to 60 × 100 ft, with stairs, handrail and a pallet gate." },
+];
+
 const mission = [
   "To be recognized as one of the most respected companies in the Material Handling Industry in providing innovative storage and integrated material handling solutions",
   "To acknowledge that our customers are our highest priority",
@@ -99,10 +106,38 @@ const mission = [
           <h1 class="mt-4 max-w-[13ch] text-hero">Seamless Systems. Smarter Warehousing.</h1>
         </div>
         <div class="flex flex-wrap gap-3 border-t border-frost/30 pt-8 lg:mr-12">
-          <a class="btn btn-primary" href="/shop/">Shop Now</a>
+          <a class="btn btn-primary" href="/design/">Design &amp; Quote</a>
+          <a class="btn btn-secondary" href="/shop/">Shop Now</a>
           <a class="btn btn-secondary tabular-nums" href={site.phoneHref}>Call Us {site.phone}</a>
         </div>
       </div>
+    </div>
+  </section>
+
+  <section id="design" class="bg-white">
+    <div class="wrap py-20 lg:py-28">
+      <div class="grid gap-8 border-b border-ink/15 pb-10 lg:grid-cols-[1.15fr_1fr] lg:items-end lg:gap-16">
+        <h2 class="max-w-[15ch] text-hero">Design it in 3D. Get your quote as you build.</h2>
+        <div>
+          <p class="max-w-[48ch] text-xl text-ink-2">Size a pallet rack, shelving or a mezzanine, turn it around in 3D, and watch the estimated price update with every change.</p>
+          <a class="btn btn-primary mt-7 h-14 px-8 text-lg" href="/design/">Start your design</a>
+        </div>
+      </div>
+      <ul class="mt-8 grid gap-6 md:grid-cols-3">
+        {creator.map(item => (
+          <li class="panel group relative flex flex-col bg-page transition-colors hover:border-ink/30">
+            <Image class="aspect-[4/3] w-full border-b border-ink/10 object-cover" src={item.image} alt={item.alt}
+              widths={[400, 640, 900]} sizes="(min-width: 768px) 33vw, 100vw" quality={80} />
+            <div class="flex flex-1 flex-col gap-2 p-6">
+              <h3 class="text-2xl">
+                <a class="after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:rounded-2xl focus-visible:after:outline-2 focus-visible:after:outline-ink" href={`/design/#${item.tab}`}>{item.name}</a>
+              </h3>
+              <p class="text-ink-2">{item.text}</p>
+              <p class="mt-auto pt-3 font-medium text-blue underline-offset-4 group-hover:underline">Design and price it</p>
+            </div>
+          </li>
+        ))}
+      </ul>
     </div>
   </section>
 
