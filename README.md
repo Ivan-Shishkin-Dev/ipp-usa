@@ -22,6 +22,7 @@ Needs Node 22.23.4 or newer.
 | Shop: categories, filters, sorting | `/shop/`, `/shop/equipment/` … | `/category/…` |
 | Product: photos, video, options, quantity, add to cart | `/products/<name>/` | `/product-page/<name>` |
 | Cart and order form | `/cart/` | `/cart-page` |
+| Design & Quote: 3D creator for pallet racks, shelving and mezzanines | `/design/` | new |
 | Blog with search, and posts | `/blog/`, `/blog/<name>/` | `/blog`, `/post/<name>` |
 | Contact form | `/contact/` | `/contact-8` |
 | FAQs with topics and search | `/faqs/` | `/faqs` |
@@ -32,6 +33,21 @@ Needs Node 22.23.4 or newer.
 - `src/content/blog/`: one Markdown file per post.
 - `src/data/site.ts`: phone, address, menu and social links.
 - `public/docs/`: brochures and the terms PDF. `public/video/`: product videos.
+
+## Design & Quote creator
+
+`/design/` lets a visitor size a product, see it in 3D and get an estimated price. It covers three products:
+
+| Product | What the visitor chooses |
+| --- | --- |
+| Pallet rack | Upright width 36, 42 or 48 in. Height 10 to 30 ft. Z or X bracing. Bays, beam length, beam levels, wire decking. |
+| Shelving | Height 6, 8, 10 or 12 ft. Width 36 or 48 in. Depth 12, 18 or 24 in. X braces or solid panels. Shelves and units. |
+| Mezzanine | Height 8 to 16 ft, width 10 to 60 ft, length 10 to 100 ft. Which side the ladder is on, and where. |
+
+- **Prices are rough market estimates, not IPP's retail prices.** They are all in `src/scripts/creator/prices.js`, with the source of each number. Replace them there with the retail list and every quote follows.
+- `src/scripts/creator/products.js`: the sizes on offer, the parts list and the price of each design.
+- `src/scripts/creator/geometry.js`: the pieces of each 3D model. `scene.js` draws them with three.js.
+- "Request this quote" sends the parts list and total through the same form handling as the rest of the site.
 
 ## Forms
 
