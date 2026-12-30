@@ -3,7 +3,7 @@
 // with the front at the larger z.
 // A piece is a box ({ part, min, max }) or a bar between two points ({ part, a, b, t }),
 // where t is the bar's thickness, or its two thicknesses when it isn't square.
-import { feet, gatePoint, mezzanineGrid, normalize, rackLength, stairPoint, stairSteps } from "./products.js";
+import { feet, gatePoint, mezzanineGrid, normalize, rackLength, stairPoint, stairSteps, palletsPerLevel } from "./products.js";
 
 const box = (part, x0, y0, z0, x1, y1, z1) => ({
   part,
@@ -90,8 +90,8 @@ function rack(c) {
       }
     }
     if (c.loads) {
-      const slots = c.beam === 12 ? 3 : 2;
-      const wide = 40 / 12;
+      const slots = palletsPerLevel(c);
+      const wide = c.pallet / 12;
       const between = (c.beam - slots * wide) / (slots + 1);
       for (let level = 0; level <= c.levels; level++) {
         const base = level === 0 ? 0 : levelY(level) + (c.decks ? 0.06 : 0);

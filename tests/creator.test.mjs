@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { products, normalize, limits, quote, quoteText, usd, feet, stairPoint, stairSteps, gatePoint } from "../src/scripts/creator/products.js";
+import { products, normalize, limits, quote, quoteText, usd, feet, stairPoint, stairSteps, gatePoint, palletsPerLevel, palletPositions } from "../src/scripts/creator/products.js";
 import { members, dimensions, bounds } from "../src/scripts/creator/geometry.js";
 import { prices, framePrice } from "../src/scripts/creator/prices.js";
 
@@ -239,6 +239,32 @@ test("showing pallets puts loads on the floor and on every level without changin
   assert.equal(count(list, "load"), count(list, "pallet"));
   assert.equal(count(members("rack", { ...settings, beam: 12, loads: true }), "pallet"), 2 * 4 * 3);
   assert.equal(quote("rack", { ...settings, loads: true }).total, quote("rack", { ...settings, loads: false }).total);
+});
+
+test("longer pallets take up beam length, so fewer fit on a level", () => {
+  const fits = (pallet, beam) => palletsPerLevel({ pallet, beam });
+  assert.deepEqual([8, 9, 10, 12].map(beam => fits(40, beam)), [2, 2, 2, 3]);
+  assert.deepEqual([8, 9, 10, 12].map(beam => fits(48, beam)), [1, 2, 2, 2]);
+  assert.deepEqual([8, 9, 10, 12].map(beam => fits(60, beam)), [1, 1, 1, 2]);
+  assert.deepEqual([8, 9, 10, 12].map(beam => fits(72, beam)), [1, 1, 1, 1]);
+  assert.equal(palletPositions(products.rack.defaults), 3 * 4 * 2);
+  assert.equal(normalize("rack", { pallet: "60" }).pallet, 60);
+  assert.equal(normalize("rack", { pallet: 55 }).pallet, 40);
+});
+
+test("the model draws pallets at the chosen length and the quote says how many fit", () => {
+  const settings = { ...products.rack.defaults, bays: 2, levels: 3, beam: 8, loads: true };
+  const long = members("rack", { ...settings, pallet: 72 }).filter(member => member.part === "pallet");
+  assert.equal(long.length, 2 * 4 * 1);
+  for (const pallet of long) assert.ok(Math.abs(pallet.max[0] - pallet.min[0] - 6) < 1e-9);
+  assert.equal(count(members("rack", { ...settings, pallet: 60, beam: 12 }), "pallet"), 2 * 4 * 2);
+  assert.equal(quote("rack", { ...settings, pallet: 72 }).total, quote("rack", settings).total);
+
+  const note = products.rack.fields.find(field => field.key === "pallet").note;
+  assert.equal(note(products.rack.defaults), "2 fit on each 8 ft beam level, 24 pallet positions with the floor. A 12 ft beam fits 3.");
+  assert.equal(note({ ...products.rack.defaults, pallet: 72, beam: 12 }), "1 fits on each 12 ft beam level, 12 pallet positions with the floor.");
+  const text = quoteText(quote("rack", { ...products.rack.defaults, pallet: 60 }));
+  assert.ok(text.includes("Pallet length: 5 ft\nPallets per beam level: 1\nPallet positions: 12, counting the floor\n"));
 });
 
 test("the shelving model swaps braces for panels", () => {

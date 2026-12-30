@@ -45,6 +45,7 @@ Needs Node 22.23.4 or newer.
 | Mezzanine | Height 8 to 16 ft, width 10 to 60 ft, length 10 to 100 ft. Which side the stairs are on, and where their landing joins the deck. Optional pallet gate. |
 
 - **Pallet rack prices come from IPP's supplier quick-ship list** (September 2024), raised 3% because the list is old. Shelving and mezzanine prices are still rough market estimates. All of them are in `src/scripts/creator/prices.js`, with the source of each number.
+- The rack takes a pallet length from 40 in (standard) to 6 ft, measured along the beam, and says how many fit on a level and in the whole rack. Longer pallets go in sideways, because the uprights stop at 48 in deep.
 - "Request this quote" emails every setting the customer chose and every part with its quantity, unit price and line total.
 - `src/scripts/creator/products.js`: the sizes on offer, the parts list and the price of each design.
 - `src/scripts/creator/geometry.js`: the pieces of each 3D model and its dimension lines, built to match the photos in the brochures in `public/docs/`. `scene.js` draws them with three.js.

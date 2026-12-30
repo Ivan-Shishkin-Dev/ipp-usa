@@ -23,6 +23,15 @@ const part = (name, detail, qty, price, unit = "each") => ({ name, detail, qty, 
 const rackLevels = height => Math.min(6, Math.floor(height / 4));
 export const rackLength = c => c.bays * c.beam + (c.bays + 1) * 0.25;
 
+const BEAMS = [8, 9, 10, 12];
+/**
+ * How many pallets sit side by side on one beam level. `pallet` is the pallet's length along
+ * the beam in inches, and each pallet needs 4 in clear on both sides.
+ */
+export const palletsPerLevel = c => Math.max(1, Math.floor((c.beam * 12 - 4) / (c.pallet + 4)));
+/** Every place a pallet can go: the floor and each beam level, in every bay. */
+export const palletPositions = c => c.bays * (c.levels + 1) * palletsPerLevel(c);
+
 const SIDES = { front: "Front", back: "Back", left: "Left", right: "Right" };
 const sideSpan = (c, side) => (side === "left" || side === "right" ? c.width : c.length);
 
@@ -59,19 +68,30 @@ export const products = {
     name: "Pallet rack",
     blurb: "Selective pallet rack: upright frames joined by beams, with wire decking if you want it.",
     brochure: "/docs/pallet-racks.pdf",
-    defaults: { depth: 42, height: 16, bracing: "z", bays: 3, beam: 8, levels: 3, decks: true, loads: false },
+    defaults: { depth: 42, height: 16, bracing: "z", bays: 3, beam: 8, levels: 3, decks: true, pallet: 40, loads: false },
     fields: [
       { key: "depth", group: "Uprights", label: "Width", hint: "Front to back", type: "choice", options: choices([36, 42, 48], "in") },
       { key: "height", group: "Uprights", label: "Height", type: "range", min: 10, max: 30, step: 2, ends: ["10 ft", "30 ft"], show: c => `${c.height} ft` },
       { key: "bracing", group: "Uprights", label: "Side bracing", type: "choice", options: [{ value: "z", label: "Z" }, { value: "x", label: "X" }] },
       { key: "bays", group: "Beams", label: "Bays in a row", type: "count", min: 1, max: 20 },
-      { key: "beam", group: "Beams", label: "Beam length", type: "choice", options: choices([8, 9, 10, 12], "ft") },
+      { key: "beam", group: "Beams", label: "Beam length", type: "choice", options: choices(BEAMS, "ft") },
       { key: "levels", group: "Beams", label: "Beam levels", hint: "A taller rack fits more", type: "count", min: 2, max: 6 },
       { key: "decks", group: "Options", label: "Wire decking on every level", type: "toggle" },
-      { key: "loads", group: "Options", label: "Show pallets in the model", hint: "Not part of the quote", type: "toggle", quoted: false },
+      // A standard pallet is 48 x 40 in and goes in with its 40 in side along the beam. Longer
+      // loads, up to 6 ft, go in sideways, so they take up beam length and not upright depth.
+      { key: "pallet", group: "Pallets", label: "Pallet length", hint: "Along the beam", type: "choice", reveals: "loads",
+        options: [{ value: 40, label: "40 in" }, { value: 48, label: "4 ft" }, { value: 60, label: "5 ft" }, { value: 72, label: "6 ft" }],
+        note(c) {
+          const fits = palletsPerLevel(c);
+          const longer = BEAMS.find(beam => beam > c.beam && palletsPerLevel({ ...c, beam }) > fits);
+          return `${fits} ${fits === 1 ? "fits" : "fit"} on each ${c.beam} ft beam level, ${palletPositions(c)} pallet positions with the floor.`
+            + (longer ? ` A ${longer} ft beam fits ${palletsPerLevel({ ...c, beam: longer })}.` : "");
+        } },
+      { key: "loads", group: "Pallets", label: "Show pallets in the model", hint: "Not part of the quote", type: "toggle", quoted: false },
     ],
     limits: c => ({ levels: { max: rackLevels(c.height) } }),
     size: c => `${feet(rackLength(c))} long × ${c.depth} in deep × ${c.height} ft high`,
+    facts: c => [`Pallets per beam level: ${palletsPerLevel(c)}`, `Pallet positions: ${palletPositions(c)}, counting the floor`],
     parts(c) {
       const p = prices.rack;
       // The price list is old, so each price on it is raised by the same share.
@@ -219,6 +239,7 @@ export function quoteText(q) {
     "",
     "Chosen in the designer",
     ...settings.map(field => `${field.label}: ${chosen(field, q.config)}`),
+    ...(product(q.key).facts?.(q.config) ?? []),
     "",
     "Parts",
     ...q.lines.flatMap((item, index) => [

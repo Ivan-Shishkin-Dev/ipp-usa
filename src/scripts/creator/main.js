@@ -50,6 +50,8 @@ function write(key) {
     }
     const output = form(key).querySelector(`output[data-for="${field.key}"]`);
     if (output) output.textContent = field.show(config);
+    const note = form(key).querySelector(`[data-note="${field.key}"]`);
+    if (note) note.textContent = field.note(config);
   }
 }
 
@@ -84,7 +86,10 @@ function draw({ reset = false } = {}) {
 }
 
 function change(key) {
-  configs[key] = normalize(key, read(key));
+  const next = normalize(key, read(key));
+  // Changing the pallet length turns the pallets on, so the change shows in the model.
+  for (const field of products[key].fields) if (field.reveals && next[field.key] !== configs[key][field.key]) next[field.reveals] = true;
+  configs[key] = next;
   write(key);
   draw();
 }

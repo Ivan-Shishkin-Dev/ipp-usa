@@ -97,6 +97,7 @@ const toolButton = "flex h-10 min-w-10 cursor-pointer items-center justify-cente
                             </label>
                           ))}
                         </div>
+                        {field.note && <p class="mt-2 text-sm text-ink-2" data-note={field.key} aria-live="polite">{field.note(products[key].defaults)}</p>}
                       </div>
                     );
                     if (field.type === "range") return (
